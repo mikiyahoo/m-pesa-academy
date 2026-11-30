@@ -47,13 +47,20 @@ export const SERVICES: { id: Service; group: string; label: string; detail: stri
 ]
 
 /** Services each limited portal can actually route to. Departments are always main-admin only. */
-export const SERVICE_ROLE_SUPPORT: Record<LimitedRole, ReadonlySet<Service>> = {
+/** Services each role has switched on by default; everything else can still be switched on under Roles & access. */
+const DEFAULT_ON: Record<LimitedRole, ReadonlySet<Service>> = {
   department: new Set(SERVICES.map(({ id }) => id).filter((id) => id !== 'departments')),
   trainer: new Set([
     'trainings', 'attendance', 'requests', 'journeys', 'materials', 'assignments',
     'assessmentsPre', 'assessmentsPost', 'submissions', 'feedbackForms', 'feedbackResponses',
     'discussions', 'certificates', 'users', 'groups', 'reports', 'leaderboard', 'trainingTypes',
   ]),
+}
+
+/** Every service can be switched on or off for each limited role. */
+export const SERVICE_ROLE_SUPPORT: Record<LimitedRole, ReadonlySet<Service>> = {
+  department: new Set(SERVICES.map(({ id }) => id)),
+  trainer: new Set(SERVICES.map(({ id }) => id)),
 }
 
 export const SETTINGS_SERVICES: Service[] = ['categories', 'trainingTypes', 'venues', 'certificateTemplates', 'auditLogs']
@@ -75,7 +82,7 @@ const LEGACY_DEFAULTS: Record<LimitedRole, Record<LegacyArea, boolean>> = {
 }
 
 const defaultFor = (role: LimitedRole): Record<Service, boolean> =>
-  Object.fromEntries(SERVICES.map(({ id }) => [id, SERVICE_ROLE_SUPPORT[role].has(id) && LEGACY_DEFAULTS[role][LEGACY_AREA_FOR[id]]])) as Record<Service, boolean>
+  Object.fromEntries(SERVICES.map(({ id }) => [id, DEFAULT_ON[role].has(id) && LEGACY_DEFAULTS[role][LEGACY_AREA_FOR[id]]])) as Record<Service, boolean>
 
 export const DEFAULT_PERMISSIONS: EffectiveRolePermissions = {
   department: defaultFor('department'),
@@ -87,9 +94,9 @@ export const permissionsOf = (data: AdminData): EffectiveRolePermissions => {
   const expand = (role: LimitedRole): Record<Service, boolean> => {
     const saved = data.rolePermissions?.[role] ?? {}
     return Object.fromEntries(SERVICES.map(({ id }) => {
-      if (!SERVICE_ROLE_SUPPORT[role].has(id)) return [id, false]
       const granular = saved[id]
-      const legacy = saved[LEGACY_AREA_FOR[id]]
+      // Old section-wide settings only switch on what the role had by default.
+      const legacy = DEFAULT_ON[role].has(id) ? saved[LEGACY_AREA_FOR[id]] : undefined
       return [id, typeof granular === 'boolean' ? granular : typeof legacy === 'boolean' ? legacy : DEFAULT_PERMISSIONS[role][id]]
     })) as Record<Service, boolean>
   }
@@ -142,7 +149,7 @@ export function canOpen(data: AdminData, role: 'admin' | LimitedRole, path: stri
   if (role === 'admin') return true
   const normalized = path.split('?')[0].replace(/\/$/, '') || '/'
   if (normalized === '/admin/settings') {
-    return role === 'department' && SETTINGS_SERVICES.some((service) => permissionsOf(data).department[service])
+    return SETTINGS_SERVICES.some((service) => permissionsOf(data)[role][service])
   }
   const service = serviceOf(path)
   return !service || permissionsOf(data)[role][service]

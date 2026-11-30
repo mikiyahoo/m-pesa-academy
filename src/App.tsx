@@ -164,7 +164,26 @@ export default function App() {
             <Route path="trainings/:id" element={<AdminTrainingDetail />} />
             <Route path="trainings/:id/attendance" element={<AdminTrainingAttendance />} />
             <Route path="calendar" element={<Navigate to="/admin/trainings?view=calendar" replace />} />
+            <Route path="visibility" element={<AdminVisibility />} />
             <Route path="requests" element={<RequestsAccess trainerId={personId ?? 's3'} />} />
+            {/* Settings tabs a trainer may be given under Roles & access. */}
+            <Route path="settings" element={<AdminSettings />}>
+              <Route index element={<SettingsDefaultRedirect />} />
+              <Route path="categories" element={<AdminCategories />} />
+              <Route path="training-types" element={<AdminTrainingTypes />} />
+              <Route path="venues" element={<AdminVenues />} />
+              <Route path="certificate-templates" element={<AdminCertificateTemplates />} />
+              <Route path="audit-logs" element={<AdminAuditLogs />} />
+            </Route>
+            <Route path="categories" element={<Navigate to="/admin/settings/categories" replace />} />
+            <Route path="venues" element={<Navigate to="/admin/settings/venues" replace />} />
+            <Route path="certificate-templates" element={<Navigate to="/admin/settings/certificate-templates" replace />} />
+            <Route path="audit-logs" element={<Navigate to="/admin/settings/audit-logs" replace />} />
+            <Route path="assignments" element={<AdminAssignments />} />
+            <Route path="departments" element={<AdminDepartments />} />
+            <Route path="departments/:name" element={<AdminDepartmentDetail />} />
+            <Route path="temporary-access" element={<AdminTemporaryAccess />} />
+            <Route path="leaderboard" element={<AdminLeaderboard />} />
             <Route path="journeys" element={<AdminJourneys />} />
             <Route path="journeys/:id" element={<AdminJourneyDetail />} />
             <Route path="materials" element={<AdminMaterials />} />

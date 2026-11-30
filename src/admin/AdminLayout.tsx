@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, BarChart3, Bell, BellOff, Briefcase, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, FileQuestion, GraduationCap, LayoutDashboard, Library, LogOut, type LucideIcon, Menu, KeyRound, MessageSquare, MessagesSquare, Moon, RotateCcw, Search, Settings, Settings2, Sun, UserPen, Users, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, BarChart3, Bell, BellOff, Briefcase, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, FileQuestion, GraduationCap, LayoutDashboard, Library, LogOut, type LucideIcon, Menu, KeyRound, MessageSquare, MessagesSquare, Moon, RotateCcw, Search, Settings, Sun, UserPen, Users, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { cn } from '../lib/utils'
@@ -78,9 +78,17 @@ const nav: NavItem[] = [
 ]
 
 /** Trainer portal (D04, S10): trainings, requests, content, feedback and assessments; data stays limited to their own sessions. */
+// Pages switched off under Roles & access drop out of the sidebar (see `allowed`).
 const trainerNav: NavItem[] = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/admin', end: true },
-  { label: 'Trainings', icon: GraduationCap, to: '/admin/trainings' },
+  {
+    label: 'Trainings',
+    icon: GraduationCap,
+    children: [
+      { label: 'All trainings', to: '/admin/trainings' },
+      { label: 'Visibility', to: '/admin/visibility' },
+    ],
+  },
   { label: 'Training Requests', icon: FileQuestion, to: '/admin/requests' },
   {
     label: 'Content',
@@ -116,10 +124,19 @@ const trainerNav: NavItem[] = [
     children: [
       { label: 'Users', to: '/admin/users' },
       { label: 'Groups', to: '/admin/groups' },
+      { label: 'Temporary access', to: '/admin/temporary-access' },
+      { label: 'Departments', to: '/admin/departments' },
     ],
   },
-  { label: 'Training Types', icon: Settings2, to: '/admin/training-types' },
-  { label: 'Reports', icon: BarChart3, to: '/admin/reports' },
+  {
+    label: 'Reports',
+    icon: BarChart3,
+    children: [
+      { label: 'All reports', to: '/admin/reports' },
+      { label: 'Leaderboard', to: '/admin/leaderboard' },
+    ],
+  },
+  { label: 'Settings', icon: Settings, to: '/admin/settings', bottom: true },
 ]
 
 /** Things waiting on this person, per page: shown as a count beside the page in the sidebar. */
@@ -499,7 +516,7 @@ export function AdminLayout({ variant = 'admin', trainerId, personId }: { varian
   // Training Requests is extra access an admin gives a trainer ("Can manage requests").
   const canManageRequests = !!data.people.find((p) => p.id === trainerId)?.canApprove
   // The sidebar only lists what this role may open (Settings → Roles & access); Departments is for main admins.
-  const allowed = (to: string) => canOpen(data, variant, to) && (variant === 'admin' || to !== '/admin/departments')
+  const allowed = (to: string) => canOpen(data, variant, to)
   const items = (variant === 'trainer' ? trainerNav.filter((i) => i.to !== '/admin/requests' || canManageRequests) : nav)
     .map((i) => (i.children ? { ...i, children: i.children.filter((c) => allowed(c.to)) } : i))
     .filter((i) => (i.children ? i.children.length > 0 : allowed(i.to!)))
@@ -630,14 +647,14 @@ export function AdminLayout({ variant = 'admin', trainerId, personId }: { varian
                 <Search className="size-4" />
               </button>
               {variant === 'admin' && <AlertsBell />}
-              <UserMenu dark={dark} setDark={setDark} role={title} showSettings={variant === 'admin' || (variant === 'department' && canOpen(data, 'department', '/admin/settings'))} />
+              <UserMenu dark={dark} setDark={setDark} role={title} showSettings={canOpen(data, variant, '/admin/settings')} />
             </div>
           </header>
           {/* Full-page editors (wizards) render here: under the header, beside the sidebar. */}
           <div id="admin-page-overlay" className="absolute inset-x-0 top-16 bottom-0 z-30 empty:hidden" />
           <div ref={scroller} className="relative z-0 flex-1 overflow-y-auto scrollbar-thin print:overflow-visible">
             <main className="mx-auto w-full max-w-[1400px] p-4 sm:p-6 print:max-w-none print:p-0">
-              {!canOpen(data, variant, pathname) || (variant !== 'admin' && pathname.startsWith('/admin/departments')) ? (
+              {!canOpen(data, variant, pathname) ? (
                 <div className="mx-auto mt-16 max-w-md rounded-3xl border border-zinc-200/80 bg-surface p-8 text-center">
                   <p className="text-lg font-bold text-zinc-900">No access to this page</p>
                   <p className="mt-1 text-sm text-zinc-500">Your role doesn’t include this area. Ask an admin to change it under Settings → Roles & access.</p>
