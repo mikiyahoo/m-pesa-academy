@@ -261,8 +261,8 @@ export function TrainingDetail() {
     <div className="-m-4 bg-[#fafafa] pb-16 sm:-m-6">
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-white via-white to-[#fdf3f4]">
-        <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 px-4 pt-8 pb-24 sm:px-8 sm:pt-12 sm:pb-28 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-12">
-          <div className="lg:col-span-2">
+        <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 px-4 pt-8 pb-24 sm:px-8 sm:pt-12 sm:pb-28 gap-y-8 xl:grid-cols-[minmax(0,1fr)_auto] xl:gap-x-12">
+          <div className="xl:col-span-2">
             <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500">
               <Link to="/trainings" className="rounded p-0.5 text-zinc-700 hover:text-zinc-900" aria-label="Trainings home">
                 <Home className="size-4" />
@@ -373,7 +373,7 @@ export function TrainingDetail() {
           </div>
 
           {/* Course cover in a rounded frame with a gradient overlay */}
-          <div className="relative order-first aspect-[16/9] w-full overflow-hidden rounded-3xl bg-zinc-200 shadow-[0_18px_50px_rgba(0,0,0,0.14)] ring-1 ring-black/5 lg:order-none lg:aspect-[16/9] lg:w-[460px] xl:w-[500px]">
+          <div className="relative order-first aspect-[16/9] w-full overflow-hidden rounded-3xl bg-zinc-200 shadow-[0_18px_50px_rgba(0,0,0,0.14)] ring-1 ring-black/5 xl:order-none xl:w-[460px] 2xl:w-[500px]">
             {training.cover ? (
               <img src={training.cover} alt="" className="absolute inset-0 size-full object-cover" />
             ) : (
@@ -437,7 +437,7 @@ export function TrainingDetail() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 pt-6 sm:px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Main column */}
         <div className="min-w-0 space-y-6">
           <section id="about" className={cn(card, 'scroll-mt-48')}>
