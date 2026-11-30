@@ -53,6 +53,27 @@ export function AdminRoles() {
     })
   }
 
+  /** Turns every service in a group on or off for a role (only the services that role can have). */
+  const setGroup = (role: LimitedRole, group: string, on: boolean) => {
+    const ids = SERVICES.filter((item) => item.group === group && SERVICE_ROLE_SUPPORT[role].has(item.id)).map((item) => item.id)
+    if (!ids.length) return
+    update((d) => ({ ...d, rolePermissions: { ...permissionsOf(d), [role]: { ...permissionsOf(d)[role], ...Object.fromEntries(ids.map((id) => [id, on])) } } }), {
+      action: on ? 'Granted access' : 'Removed access',
+      target: `${role === 'department' ? 'Department admins' : 'Trainers'} · ${group}`,
+      changes: ids.map((id) => ({ field: SERVICES.find((item) => item.id === id)!.label, from: perms[role][id] ? 'On' : 'Off', to: on ? 'On' : 'Off' })),
+    })
+  }
+  /** A group switch is on when every service the role can have in it is on. */
+  const groupSwitch = (role: LimitedRole, group: string) => {
+    const ids = SERVICES.filter((item) => item.group === group && SERVICE_ROLE_SUPPORT[role].has(item.id)).map((item) => item.id)
+    const who = role === 'department' ? 'Department admins' : 'Trainers'
+    return ids.length ? (
+      <Switch on={ids.every((id) => perms[role][id])} onChange={(v) => setGroup(role, group, v)} label={`${who}: all of ${group}`} />
+    ) : (
+      <Switch on={false} onChange={() => undefined} disabled reason={`Nothing in ${group} is available for ${who.toLowerCase()}`} label={`${who}: all of ${group}`} />
+    )
+  }
+
   const changeRole = async (p: Person, role: AdminUserRole) => {
     if (role === p.role) return
     if (p.role === 'Admin' && count('Admin') <= 1) return toast('Keep at least one admin.', { tone: 'error' })
@@ -106,7 +127,11 @@ export function AdminRoles() {
               <Fragment key={service.id}>
                 {(index === 0 || SERVICES[index - 1].group !== service.group) && (
                   <tr className="bg-zinc-50/80">
-                    <td colSpan={4} className="px-4 pt-3 pb-1 text-[10px] font-bold tracking-wider text-zinc-500 uppercase">{service.group}</td>
+                    <td colSpan={2} className="px-4 pt-3 pb-2 text-[10px] font-bold tracking-wider text-zinc-500 uppercase">
+                      {service.group} <span className="font-medium tracking-normal normal-case text-zinc-400">· all on/off</span>
+                    </td>
+                    <td className="px-4 pt-2 pb-1.5">{groupSwitch('department', service.group)}</td>
+                    <td className="px-4 pt-2 pb-1.5">{groupSwitch('trainer', service.group)}</td>
                   </tr>
                 )}
                 <tr className="hover:bg-zinc-50">
