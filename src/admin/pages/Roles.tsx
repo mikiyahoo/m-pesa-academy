@@ -11,9 +11,19 @@ import { Avatar, Badge, Button, Empty, Field, Modal, PageHeader, Select, StatCar
 
 const ROLES: AdminUserRole[] = ['Admin', 'Department Admin', 'Trainer', 'Participant']
 
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+/** On/off switch. A disabled one stays off and greyed out, with the reason as its tooltip. */
+function Switch({ on, onChange, label, disabled, reason }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; reason?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? 'bg-brand-600' : 'bg-zinc-300'}`}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={reason ? `${label} (${reason})` : label}
+      title={reason}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'bg-brand-600' : 'bg-zinc-300'}`}
+    >
       <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
     </button>
   )
@@ -112,12 +122,12 @@ export function AdminRoles() {
                   <td className="px-4 py-2.5">
                     {SERVICE_ROLE_SUPPORT.department.has(service.id)
                       ? <Switch on={perms.department[service.id]} onChange={(v) => setPerm('department', service.id, v)} label={`Department admins: ${service.label}`} />
-                      : <span className="text-xs text-zinc-400">Admin only</span>}
+                      : <Switch on={false} onChange={() => undefined} disabled reason="Admin only: department admins can't get this" label={`Department admins: ${service.label}`} />}
                   </td>
                   <td className="px-4 py-2.5">
                     {SERVICE_ROLE_SUPPORT.trainer.has(service.id)
                       ? <Switch on={perms.trainer[service.id]} onChange={(v) => setPerm('trainer', service.id, v)} label={`Trainers: ${service.label}`} />
-                      : <span className="text-xs text-zinc-400">Unavailable</span>}
+                      : <Switch on={false} onChange={() => undefined} disabled reason="Not available for trainers" label={`Trainers: ${service.label}`} />}
                   </td>
                 </tr>
               </Fragment>
