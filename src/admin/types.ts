@@ -217,6 +217,8 @@ export type AdminTraining = {
   journeyIds?: string[]
   /** Extra library materials added to this training only, shown after the journey modules. */
   extraMaterialIds?: string[]
+  /** Category of each additional material (by material id), e.g. Job aids; learners see extras grouped by it. */
+  extraMaterialCategories?: Record<string, string>
   typeId: string
   /** Primary trainer, kept for compatibility with existing records. */
   trainerId: string

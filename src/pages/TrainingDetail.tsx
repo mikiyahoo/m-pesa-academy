@@ -1,3 +1,4 @@
+import { groupByExtraCategory } from '../lib/extraCategories'
 import { ArrowRight, Award, BookOpen, CalendarDays, CalendarPlus, Check, CheckCircle2, ChevronRight, Circle, Clock, FileText, GraduationCap, Home, Info, Layers, Lightbulb, ListChecks, Lock, LockOpen, MapPin, MessageSquare, Play, PlayCircle, SquareCheckBig, Star, Target, Users, Video, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -542,8 +543,14 @@ export function TrainingDetail() {
                 <h3 className="flex items-center gap-2 text-base font-bold text-zinc-900">
                   Additional materials <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">Optional</span>
                 </h3>
-                <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
-                  {extraModules.map((m) => {
+                <p className="mt-1 text-sm text-zinc-500">Extra resources for this training, outside the learning path. Open them any time.</p>
+                {groupByExtraCategory(extraModules, (m) => m.extraCategory ?? 'Reference guides').map((g) => (
+                <div key={g.category} className="mt-4">
+                <h4 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+                  {g.category} <span className="font-medium text-zinc-400">· {g.items.length}</span>
+                </h4>
+                <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2 [&>*]:min-w-0">
+                  {g.items.map((m) => {
                     const done = !!p?.completedModules.includes(m.id)
                     const Icon = m.kind === 'video' ? PlayCircle : FileText
                     return (
@@ -564,6 +571,8 @@ export function TrainingDetail() {
                     )
                   })}
                 </ul>
+                </div>
+                ))}
               </div>
             )}
 

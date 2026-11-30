@@ -4,6 +4,7 @@ import { TEAMS_DEMO } from '../data/trainings'
 import { trainerIdsOf } from '../admin/scheduling'
 import { combinedJourney, journeyLockFor, trainingJourneys } from '../admin/journeys'
 import { videoSource } from '../admin/embeds'
+import { defaultExtraCategory } from './extraCategories'
 
 /**
  * Turns trainings scheduled in the admin portal into learner trainings, so a session an admin
@@ -61,7 +62,7 @@ export function adminToLearnerTraining(data: AdminData, t: AdminTraining, person
   const extras = (t.extraMaterialIds ?? [])
     .map((id) => material(id))
     .filter((m): m is Material => !!m)
-    .map((m, i) => ({ ...toModule(`${t.id}-extra-${m.id}`, m.title, m, journeyModules.length + i), extra: true, skippable: true, unordered: true }))
+    .map((m, i) => ({ ...toModule(`${t.id}-extra-${m.id}`, m.title, m, journeyModules.length + i), extra: true, skippable: true, unordered: true, extraCategory: t.extraMaterialCategories?.[m.id] ?? defaultExtraCategory(m.type) }))
   const modules = [...journeyModules, ...extras]
   const post = data.assessments.find((a) => a.id === t.postAssessmentId)
   const mcq = (post?.questions ?? []).filter((q) => q.type === 'mcq' && q.options?.length && typeof q.answer === 'number')

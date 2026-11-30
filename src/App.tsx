@@ -33,6 +33,7 @@ import { Login } from './pages/auth/Login'
 import { TemporaryGate } from './pages/auth/TemporaryGate'
 import { SignUp } from './pages/auth/SignUp'
 import { Otp } from './pages/auth/Otp'
+import { Assignments } from './pages/Assignments'
 import { CertificateView, Certificates } from './pages/Certificates'
 import { CoursePlayer } from './pages/learn/CoursePlayer'
 import { Report } from './pages/Report'
@@ -198,6 +199,7 @@ export default function App() {
       <Route path="/trainings/:id" element={<TrainingDetail />} />
       <Route path="/assess/:id" element={<AssessmentGate />} />
       <Route path="/give-feedback/:id" element={<AssessmentGate kind="feedback" />} />
+      <Route path="/assignments" element={<Assignments />} />
       <Route path="/certificates" element={<Certificates />} />
       <Route path="/certificates/:id" element={<CertificateView />} />
       <Route path="/calendar" element={<Navigate to="/learning?view=calendar" replace />} />

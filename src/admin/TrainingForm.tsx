@@ -48,6 +48,11 @@ import type { AdminTraining, Journey, Venue, Recurrence, RecurrenceFreq, Trainin
 import { ADD_TRAINER_OPTION, AddTrainerModal } from './TrainerModal'
 import { Avatar, Badge, Button, Card, Field, Input, Modal, Select, Textarea } from './ui'
 import { AUDIENCE_LABEL, CertificatePreview } from './pages/Settings'
+import { MaterialModal } from './pages/Content'
+import { defaultExtraCategory, EXTRA_CATEGORIES } from '../lib/extraCategories'
+
+/** Select value that opens the upload dialog instead of picking a library material. */
+const UPLOAD_MATERIAL = '__upload_material__'
 import { UserAvatar } from '../components/UserAvatar'
 
 /** Accepts Microsoft Teams join links (work and personal Teams). */
@@ -399,11 +404,28 @@ function VenueInput({ value, onChange, invalid }: { value: string; onChange: (v:
   )
 }
 
+/** Emails typed into earlier trainings, newest first, so they can be picked again. */
+const EMAIL_HISTORY_KEY = 'mpesa-learning:email-history'
+function readEmailHistory(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(EMAIL_HISTORY_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+function rememberEmails(list: string[]) {
+  try {
+    localStorage.setItem(EMAIL_HISTORY_KEY, JSON.stringify([...new Set([...list, ...readEmailHistory()])].slice(0, 200)))
+  } catch {
+    // Storage blocked: suggestions just won't include history.
+  }
+}
+
 /**
  * Emails as removable chips: type one and press Enter (or comma / space) to add it; pasting a list
  * adds them all. Stored as a comma-separated string so the rest of the form reads it as before.
  */
-function EmailChipsInput({ value, onChange, known }: { value: string; onChange: (v: string) => void; known: (email: string) => string | undefined }) {
+function EmailChipsInput({ value, onChange, known, people = [] }: { value: string; onChange: (v: string) => void; known: (email: string) => string | undefined; people?: { name: string; email: string; detail?: string }[] }) {
   const emails = [...new Set(value.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))]
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -412,15 +434,38 @@ function EmailChipsInput({ value, onChange, known }: { value: string; onChange: 
     if (!parts.length) return
     const bad = parts.filter((e) => !PARTICIPANT_EMAIL_RE.test(e))
     const good = parts.filter((e) => PARTICIPANT_EMAIL_RE.test(e))
-    if (good.length) onChange([...new Set([...emails, ...good])].join(', '))
+    if (good.length) {
+      onChange([...new Set([...emails, ...good])].join(', '))
+      rememberEmails(good)
+    }
     setDraft(bad.join(' '))
     setError(bad.length ? `Not a valid email: ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}` : '')
   }
   const remove = (email: string) => onChange(emails.filter((e) => e !== email).join(', '))
+  // People already in the directory, ticked on and off from a list while typing.
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+  const q = draft.trim().toLowerCase()
+  // Directory people first, then emails used before that aren't in the directory.
+  const history = readEmailHistory()
+  const inDirectory = new Set(people.map((p) => p.email.toLowerCase()))
+  const pool = [...people, ...history.filter((e) => !inDirectory.has(e)).map((e) => ({ name: e, email: e, detail: 'Used before' }))]
+  const matches = pool.filter((p) => !q || p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q)).slice(0, 50)
+  const togglePerson = (email: string) => {
+    const e = email.toLowerCase()
+    onChange((emails.includes(e) ? emails.filter((x) => x !== e) : [...emails, e]).join(', '))
+    if (q) setDraft('')
+  }
   return (
-    <div>
+    <div ref={box} className="relative">
       <div
-        className={cn('flex min-h-[3.25rem] flex-wrap items-center gap-1.5 rounded-xl border bg-surface p-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100', error ? 'border-brand-500' : 'border-zinc-200')}
+        className={cn('relative flex min-h-[3.25rem] flex-wrap items-center gap-1.5 rounded-xl border bg-surface p-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100', error ? 'border-brand-500' : 'border-zinc-200')}
         onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}
       >
         {emails.map((email) => {
@@ -436,8 +481,10 @@ function EmailChipsInput({ value, onChange, known }: { value: string; onChange: 
         })}
         <input
           value={draft}
-          onChange={(e) => (setDraft(e.target.value), setError(''))}
+          onChange={(e) => (setDraft(e.target.value), setError(''), setOpen(true))}
+          onFocus={() => people.length && setOpen(true)}
           onKeyDown={(e) => {
+            if (e.key === 'Escape') return setOpen(false)
             if (e.key === 'Enter' || e.key === ',' || e.key === ';' || (e.key === ' ' && draft.trim())) {
               e.preventDefault()
               commit(draft)
@@ -447,11 +494,43 @@ function EmailChipsInput({ value, onChange, known }: { value: string; onChange: 
             const text = e.clipboardData.getData('text')
             if (/[\s,;]/.test(text.trim())) (e.preventDefault(), commit(draft + ' ' + text))
           }}
-          onBlur={() => draft.trim() && commit(draft)}
+          onBlur={() => !open && draft.trim() && commit(draft)}
           placeholder={emails.length ? 'Add another email…' : 'Type an email and press Enter'}
           aria-label="Participant email"
           className="min-w-40 flex-1 bg-transparent px-1.5 py-1 text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
         />
+        {open && people.length > 0 && (
+          <div className="absolute inset-x-0 top-full z-30 mt-1 cursor-default overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-xl">
+            <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-2 text-xs">
+              <span className="font-semibold text-zinc-700">{q ? `Matching “${draft.trim()}”` : 'People and emails used before'}</span>
+              <button type="button" onClick={() => setOpen(false)} className="font-semibold text-brand-600 hover:text-brand-700">
+                Done
+              </button>
+            </div>
+            {matches.length ? (
+              <ul className="max-h-64 overflow-y-auto py-1">
+                {matches.map((p) => {
+                  const on = emails.includes(p.email.toLowerCase())
+                  return (
+                    <li key={p.email}>
+                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-zinc-50">
+                        <input type="checkbox" checked={on} onChange={() => togglePerson(p.email)} className="size-4 shrink-0 accent-brand-600" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-zinc-900">{p.name}</span>
+                          <span className="block truncate text-xs text-zinc-500">
+                            {p.name === p.email ? p.detail : `${p.email}${p.detail ? ` · ${p.detail}` : ''}`}
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="px-3 py-3 text-xs text-zinc-500">No one in the directory matches. Press Enter to add “{draft.trim()}” as a new email.</p>
+            )}
+          </div>
+        )}
       </div>
       <div className="mt-1 flex items-center justify-between gap-3 text-xs">
         <span className={error ? 'text-brand-600' : 'text-zinc-500'}>{error || (emails.length ? `${emails.length} email${emails.length === 1 ? '' : 's'} added` : 'Press Enter after each email, or paste a list.')}</span>
@@ -513,6 +592,7 @@ function withEditing<T extends Record<string, unknown>>(base: T, t: AdminTrainin
     certificateTemplateId: t.certificateTemplateId ?? '',
     autoIssue: t.autoIssueCertificates !== false,
     extraMaterialIds: t.extraMaterialIds ?? [],
+    extraMaterialCategories: t.extraMaterialCategories ?? ({} as Record<string, string>),
     location: t.location === 'ONLINE' ? '' : t.location,
     date: t.date,
     startTime: t.startTime,
@@ -540,6 +620,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
   const [step, setStep] = useState<StepId>(1)
   const [triedSteps, setTriedSteps] = useState<Record<number, boolean>>({})
   const [addingTrainer, setAddingTrainer] = useState(false)
+  const [uploadingMaterial, setUploadingMaterial] = useState(false)
   const [choosingTrainer, setChoosingTrainer] = useState(false)
   const [candidateTrainerId, setCandidateTrainerId] = useState('')
   const [emailImportError, setEmailImportError] = useState('')
@@ -565,7 +646,8 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
     /** Ordered: learners take the journeys in this order. */
     // No journey is pre-picked: the admin chooses one (unless a preset names it).
     journeyIds: preset?.journeyIds?.length ? preset.journeyIds : [preset?.journeyId ?? ''].filter(Boolean),
-    trainerIds: [...new Set(preset?.trainerIds?.length ? preset.trainerIds : [preset?.trainerId ?? scope.trainerId ?? trainers[0]?.id ?? ''].filter(Boolean))],
+    // A trainer scheduling a training is its trainer.
+    trainerIds: scope.trainerId ? [scope.trainerId] : [...new Set(preset?.trainerIds?.length ? preset.trainerIds : [preset?.trainerId ?? scope.trainerId ?? trainers[0]?.id ?? ''].filter(Boolean))],
     preAssessmentId: '',
     postAssessmentId: '',
     delivery: (presetOnline ? 'Online' : preset?.location ? 'Physical' : 'Online') as 'Online' | 'Physical',
@@ -576,6 +658,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
     autoIssue: true,
     /** Library materials added to this training on top of its journeys. */
     extraMaterialIds: [] as string[],
+    extraMaterialCategories: {} as Record<string, string>,
     /** Optional existing Teams meeting; left empty, one is created for the session. */
     teamsUrl: '',
     location: presetOnline ? '' : (preset?.location ?? ''),
@@ -830,6 +913,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
         journeyId: f.journeyIds[0],
         journeyIds: f.journeyIds.length > 1 ? f.journeyIds : undefined,
         extraMaterialIds: f.extraMaterialIds.length ? f.extraMaterialIds : undefined,
+        extraMaterialCategories: f.extraMaterialIds.length ? Object.fromEntries(extraMaterials.map((m) => [m.id, f.extraMaterialCategories[m.id] ?? defaultExtraCategory(m.type)])) : undefined,
         typeId: f.typeId,
         trainerId: f.trainerIds[0],
         trainerIds: f.trainerIds,
@@ -914,6 +998,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                 journeyId: f.journeyIds[0],
                 journeyIds: f.journeyIds.length > 1 ? f.journeyIds : undefined,
                 extraMaterialIds: f.extraMaterialIds.length ? f.extraMaterialIds : undefined,
+                extraMaterialCategories: f.extraMaterialIds.length ? Object.fromEntries(extraMaterials.map((m) => [m.id, f.extraMaterialCategories[m.id] ?? defaultExtraCategory(m.type)])) : undefined,
                 typeId: f.typeId,
                 categoryId: f.categoryId,
                 subcategoryId: f.subcategoryId || undefined,
@@ -1225,11 +1310,24 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                     Additional materials <span className="font-normal text-zinc-400">(optional)</span>
                   </span>
                   {extraMaterials.length > 0 && (
-                    <ul className="mb-2 flex flex-wrap gap-2">
+                    <ul className="mb-2 space-y-2">
                       {extraMaterials.map((m) => (
-                        <li key={m.id} className="inline-flex max-w-full items-center gap-2 rounded-full border border-zinc-200 bg-surface py-1 pr-1 pl-3 text-sm">
-                          <span className="truncate font-medium text-zinc-800">{m.title}</span>
-                          <span className="shrink-0 text-[11px] text-zinc-500">{m.type.toLowerCase()}</span>
+                        <li key={m.id} className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-surface py-1.5 pr-1.5 pl-3 text-sm">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-zinc-800">{m.title}</span>
+                            <span className="block text-[11px] text-zinc-500">{m.type.toLowerCase()} · {m.minutes} min</span>
+                          </span>
+                          {/* Learners see additional materials grouped by this category. */}
+                          <Select
+                            aria-label={`Category for ${m.title}`}
+                            className="h-8 w-40 text-xs"
+                            value={f.extraMaterialCategories[m.id] ?? defaultExtraCategory(m.type)}
+                            onChange={(e) => set('extraMaterialCategories', { ...f.extraMaterialCategories, [m.id]: e.target.value })}
+                          >
+                            {EXTRA_CATEGORIES.map((c) => (
+                              <option key={c}>{c}</option>
+                            ))}
+                          </Select>
                           <button type="button" onClick={() => set('extraMaterialIds', f.extraMaterialIds.filter((x) => x !== m.id))} aria-label={`Remove ${m.title}`} className="grid size-6 shrink-0 place-items-center rounded-full text-zinc-400 hover:bg-brand-50 hover:text-brand-600">
                             <X className="size-3.5" />
                           </button>
@@ -1237,18 +1335,25 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                       ))}
                     </ul>
                   )}
-                  {otherMaterials.length > 0 ? (
-                    <Select value="" onChange={(e) => e.target.value && set('extraMaterialIds', [...f.extraMaterialIds, e.target.value])}>
-                      <option value="">+ Add a material from the library…</option>
-                      {otherMaterials.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.title} · {m.type.toLowerCase()}
-                        </option>
-                      ))}
-                    </Select>
-                  ) : (
-                    <p className="text-xs text-zinc-500">All library materials are already part of this training.</p>
-                  )}
+                  {/* Pick from the library, or upload a new one: it's added to the library and attached here. */}
+                  <Select
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value === UPLOAD_MATERIAL) setUploadingMaterial(true)
+                      else if (e.target.value) set('extraMaterialIds', [...f.extraMaterialIds, e.target.value])
+                    }}
+                  >
+                    <option value="">{otherMaterials.length ? '+ Add a material from the library…' : 'All library materials are already added'}</option>
+                    {otherMaterials.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.title} · {m.type.toLowerCase()}
+                      </option>
+                    ))}
+                    <option value={UPLOAD_MATERIAL}>⬆ Upload a new material (file, video or link)…</option>
+                  </Select>
+                  <button type="button" onClick={() => setUploadingMaterial(true)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700">
+                    <Upload className="size-3.5" /> Upload a new material
+                  </button>
                 </div>
               </section>
             </div>
@@ -1656,6 +1761,23 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
             <h2 className="text-lg font-bold text-zinc-900">Audience</h2>
             <div>
               <Field label="Assigned trainers">
+                {scope.trainerId ? (
+                  // Trainers run their own trainings; only admins assign other trainers.
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {assignedTrainers.map((trainer) => (
+                        <div key={trainer.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2">
+                          <Avatar name={trainer.name} size="sm" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-zinc-900">{trainer.name}{trainer.id === scope.trainerId ? ' (you)' : ''}</span>
+                            <span className="block truncate text-xs text-zinc-500">{trainer.department || 'Training'}</span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-zinc-500">You’re the trainer for trainings you schedule. Only an admin can add other trainers.</p>
+                  </div>
+                ) : (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {assignedTrainers.map((trainer) => (
                     <div key={trainer.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 px-3 py-2">
@@ -1699,6 +1821,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                     </Button>
                   )}
                 </div>
+                )}
               </Field>
               {err3('trainerIds') && <p className="mt-1 text-xs text-brand-600">{err3('trainerIds')}</p>}
             </div>
@@ -1743,6 +1866,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                     setInvalidEmailRows([])
                   }}
                   known={(email) => data.people.find((p) => p.email.toLowerCase() === email)?.name}
+                  people={data.people.filter((p) => p.status === 'Active' && p.email).map((p) => ({ name: p.name, email: p.email, detail: [p.role, p.department].filter(Boolean).join(' · ') }))}
                 />
               </Field>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -1945,6 +2069,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
         </Modal>
       )}
       {newJourneyOpen && <QuickJourneyModal onClose={() => setNewJourneyOpen(false)} onCreated={(id) => set('journeyIds', [...f.journeyIds, id])} />}
+      {uploadingMaterial && <MaterialModal onClose={() => setUploadingMaterial(false)} onCreated={(id) => set('extraMaterialIds', [...new Set([...f.extraMaterialIds, id])])} />}
       {addingTrainer && <AddTrainerModal onClose={() => setAddingTrainer(false)} onCreated={(id) => set('trainerIds', [...new Set([...f.trainerIds, id])])} />}
     </FullPageDialog>
   )

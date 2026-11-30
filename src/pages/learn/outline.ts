@@ -1,3 +1,4 @@
+import { groupByExtraCategory } from '../../lib/extraCategories'
 import { LATE_WINDOW_MINUTES } from '../../data/trainings'
 import { lockedReasonOf, certificateChecks, formatDate, formatTime, isPassed, moduleOpen, modulesDone as requiredDone, nextModuleIndex, sessionStatus } from '../../lib/utils'
 import type { Training, TrainingProgress } from '../../types'
@@ -99,7 +100,8 @@ export function buildOutline(t: Training, p?: TrainingProgress) {
   const sections: OutlineSection[] = [
     { id: 's-session', label: '', title: inPerson ? 'In-person session' : 'Live session', items: [sessionItem], locked: false },
     { id: 's-learn', label: '', title: 'Learn', items: moduleItems, locked: false },
-    ...(extraItems.length ? [{ id: 's-extra', label: '', title: 'Additional materials · optional', items: extraItems, locked: false }] : []),
+    // Additional materials (outside the journey), one section per category the admin chose.
+    ...groupByExtraCategory(extraItems, (it) => t.modules[it.moduleIndex!].extraCategory ?? 'Reference guides').map((g) => ({ id: `s-extra-${g.category}`, label: '', title: `Additional · ${g.category}`, items: g.items, locked: false })),
     { id: 's-assess', label: '', title: 'Assessment', items: [assessmentItem], locked: assessmentItem.state === 'locked' },
     { id: 's-wrap', label: '', title: 'Wrap up', items: [feedbackItem, certificateItem], locked: feedbackItem.state === 'locked' },
   ].map((s, i) => ({ ...s, label: `Section ${i + 1}` }))

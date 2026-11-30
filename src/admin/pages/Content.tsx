@@ -724,7 +724,8 @@ function SkillTagInput({ values, onChange }: { values: string[]; onChange: (next
 
 type MaterialStep = 'details' | 'access' | 'review'
 
-function MaterialModal({ material, onClose }: { material?: Material; onClose: () => void }) {
+/** Add or edit a library material. `onCreated` gets the new material's id (used to attach it right away). */
+export function MaterialModal({ material, onClose, onCreated }: { material?: Material; onClose: () => void; onCreated?: (id: string) => void }) {
   const { data, update } = useAdmin()
   const { toast } = useFeedback()
   const [form, setForm] = useState({
@@ -827,6 +828,7 @@ function MaterialModal({ material, onClose }: { material?: Material; onClose: ()
       )
       if (material?.thumbnailFileId && material.thumbnailFileId !== thumbnailFileId) void deleteMaterialFile(material.thumbnailFileId).catch(() => undefined)
       toast(material ? 'Material updated' : 'Material added')
+      if (!material) onCreated?.(next.id)
       onClose()
     } catch {
       toast('The file could not be saved. Try again.', { tone: 'error' })
