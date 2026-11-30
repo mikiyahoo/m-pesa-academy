@@ -1,10 +1,12 @@
 import { Pencil, Plus, Tags, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
+import { permissionsOf } from '../permissions'
+import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import type { Category } from '../types'
 import { Button, Card, Empty, Field, Input, Modal, PageHeader, Textarea } from '../ui'
 
-function CategoryModal({ category, onClose }: { category?: Category; onClose: () => void }) {
+function CategoryModal({ category, onClose, allowSubs = true }: { category?: Category; onClose: () => void; allowSubs?: boolean }) {
   const { data, update } = useAdmin()
   const [name, setName] = useState(category?.name ?? '')
   const [description, setDescription] = useState(category?.description ?? '')
@@ -63,7 +65,7 @@ function CategoryModal({ category, onClose }: { category?: Category; onClose: ()
         <Field label="Description (optional)">
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        {subcategories.length ? (
+        {!allowSubs ? null : subcategories.length ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-medium text-zinc-700">Sub-categories (optional)</p>
@@ -116,6 +118,12 @@ export function AdminCategories() {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [renaming, setRenaming] = useState<{ cat: string; sub: string; value: string } | null>(null)
 
+  // Categories and sub-categories are switched on separately under Roles & access.
+  const scope = useScope()
+  const perms = scope.role === 'admin' ? null : permissionsOf(data)[scope.role]
+  const canCategories = !perms || perms.categories
+  const canSubs = !perms || perms.subcategories
+
   const usage = (c: Category) => data.trainings.filter((t) => t.categoryId === c.id).length + data.requests.filter((r) => r.categories.includes(c.name)).length
   const subUsage = (subId: string) => data.trainings.filter((t) => t.subcategoryId === subId).length
 
@@ -135,9 +143,11 @@ export function AdminCategories() {
         title="Training Categories"
         description="What a training is about, such as Consumer or Enterprise. Sub-categories are optional. Who it is for is set by the training type."
         actions={
-          <Button variant="primary" onClick={() => setEditing('new')}>
-            <Plus className="size-4" /> New category
-          </Button>
+          canCategories ? (
+            <Button variant="primary" onClick={() => setEditing('new')}>
+              <Plus className="size-4" /> New category
+            </Button>
+          ) : undefined
         }
       />
       {data.categories.length ? (
@@ -154,7 +164,7 @@ export function AdminCategories() {
                       Used by {used} training{used === 1 ? '' : 's'} or request{used === 1 ? '' : 's'}
                     </p>
                   </div>
-                  <div className="flex shrink-0 gap-1">
+                  {canCategories && <div className="flex shrink-0 gap-1">
                     <Button size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>
                       <Pencil className="size-3.5" />
                     </Button>
@@ -168,7 +178,7 @@ export function AdminCategories() {
                     >
                       <Trash2 className="size-3.5" />
                     </Button>
-                  </div>
+                  </div>}
                 </div>
 
                 <div>
@@ -189,11 +199,11 @@ export function AdminCategories() {
                         </li>
                       ) : (
                         <li key={s.id} className="group inline-flex items-center gap-1 rounded-full bg-zinc-100 py-1 pr-1 pl-3 text-xs text-zinc-700">
-                          <button type="button" onClick={() => setRenaming({ cat: c.id, sub: s.id, value: s.name })} className="hover:underline" title="Rename">
+                          <button type="button" disabled={!canSubs} onClick={() => setRenaming({ cat: c.id, sub: s.id, value: s.name })} className="enabled:hover:underline" title={canSubs ? 'Rename' : undefined}>
                             {s.name}
                           </button>
                           {subUsage(s.id) > 0 && <span className="text-zinc-400">· {subUsage(s.id)}</span>}
-                          <button
+                          {canSubs && <button
                             type="button"
                             disabled={subUsage(s.id) > 0}
                             onClick={() => setSubs(c, c.subcategories.filter((x) => x.id !== s.id), 'Removed sub-category', `${c.name} › ${s.name}`)}
@@ -202,13 +212,13 @@ export function AdminCategories() {
                             title={subUsage(s.id) ? 'In use by trainings' : 'Remove'}
                           >
                             <X className="size-3" />
-                          </button>
+                          </button>}
                         </li>
                       ),
                     )}
                     {!c.subcategories.length && <li className="text-xs text-zinc-400">None yet</li>}
                   </ul>
-                  <form
+                  {canSubs && <form
                     onSubmit={(e) => {
                       e.preventDefault()
                       addSub(c)
@@ -219,7 +229,7 @@ export function AdminCategories() {
                     <Button size="sm" type="submit" disabled={!(drafts[c.id] ?? '').trim()}>
                       <Plus className="size-3.5" /> Add
                     </Button>
-                  </form>
+                  </form>}
                 </div>
               </Card>
             )
@@ -227,10 +237,10 @@ export function AdminCategories() {
         </div>
       ) : (
         <Card>
-          <Empty icon={Tags} title="No categories" action={<Button onClick={() => setEditing('new')}>Create one</Button>} />
+          <Empty icon={Tags} title="No categories" action={canCategories ? <Button onClick={() => setEditing('new')}>Create one</Button> : undefined} />
         </Card>
       )}
-      {editing && <CategoryModal category={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing && <CategoryModal category={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} allowSubs={canSubs} />}
     </>
   )
 }

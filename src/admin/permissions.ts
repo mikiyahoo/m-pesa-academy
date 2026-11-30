@@ -9,7 +9,7 @@ export type Service =
   | 'certificates' | 'certificateTemplates'
   | 'users' | 'groups' | 'temporaryAccess' | 'departments'
   | 'reports' | 'leaderboard'
-  | 'trainingTypes' | 'categories' | 'venues' | 'auditLogs'
+  | 'trainingTypes' | 'categories' | 'subcategories' | 'venues' | 'auditLogs'
 
 export type LimitedRole = 'department' | 'trainer'
 export type LegacyArea = 'trainings' | 'requests' | 'content' | 'assessments' | 'feedback' | 'discussions' | 'certificates' | 'people' | 'reports' | 'settings'
@@ -41,7 +41,8 @@ export const SERVICES: { id: Service; group: string; label: string; detail: stri
   { id: 'reports', group: 'Insights', label: 'Reports', detail: 'View training and learner reports' },
   { id: 'leaderboard', group: 'Insights', label: 'Leaderboard', detail: 'View learner points and rankings' },
   { id: 'trainingTypes', group: 'Configuration & audit', label: 'Training types', detail: 'Configure training types and audiences' },
-  { id: 'categories', group: 'Configuration & audit', label: 'Categories', detail: 'Configure training categories' },
+  { id: 'categories', group: 'Configuration & audit', label: 'Categories', detail: 'Add, edit and delete training categories' },
+  { id: 'subcategories', group: 'Configuration & audit', label: 'Sub-categories', detail: 'Add, rename and remove sub-categories under a category' },
   { id: 'venues', group: 'Configuration & audit', label: 'Venues', detail: 'Configure training venues and locations' },
   { id: 'auditLogs', group: 'Configuration & audit', label: 'Audit log', detail: 'Review administrative changes and access history' },
 ]
@@ -63,7 +64,7 @@ export const SERVICE_ROLE_SUPPORT: Record<LimitedRole, ReadonlySet<Service>> = {
   trainer: new Set(SERVICES.map(({ id }) => id)),
 }
 
-export const SETTINGS_SERVICES: Service[] = ['categories', 'trainingTypes', 'venues', 'certificateTemplates', 'auditLogs']
+export const SETTINGS_SERVICES: Service[] = ['categories', 'subcategories', 'trainingTypes', 'venues', 'certificateTemplates', 'auditLogs']
 
 const LEGACY_AREA_FOR: Record<Service, LegacyArea> = {
   trainings: 'trainings', attendance: 'trainings', visibility: 'trainings', requests: 'requests',
@@ -73,7 +74,7 @@ const LEGACY_AREA_FOR: Record<Service, LegacyArea> = {
   certificates: 'certificates', certificateTemplates: 'settings',
   users: 'people', groups: 'people', temporaryAccess: 'people', departments: 'people',
   reports: 'reports', leaderboard: 'reports',
-  trainingTypes: 'settings', categories: 'settings', venues: 'settings', auditLogs: 'settings',
+  trainingTypes: 'settings', categories: 'settings', subcategories: 'settings', venues: 'settings', auditLogs: 'settings',
 }
 
 const LEGACY_DEFAULTS: Record<LimitedRole, Record<LegacyArea, boolean>> = {
@@ -152,5 +153,7 @@ export function canOpen(data: AdminData, role: 'admin' | LimitedRole, path: stri
     return SETTINGS_SERVICES.some((service) => permissionsOf(data)[role][service])
   }
   const service = serviceOf(path)
+  // The Categories page also opens for someone who may only manage sub-categories.
+  if (service === 'categories') return permissionsOf(data)[role].categories || permissionsOf(data)[role].subcategories
   return !service || permissionsOf(data)[role][service]
 }
