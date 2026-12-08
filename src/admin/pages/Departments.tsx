@@ -350,6 +350,11 @@ export function AdminDepartmentDetail() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {admin && (
+            <Button variant="primary" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" /> Edit details
+            </Button>
+          )}
           <Button onClick={() => setChanging(true)}>
             <UserPlus className="size-4" /> {admin ? 'Change admin' : 'Add department admin'}
           </Button>
