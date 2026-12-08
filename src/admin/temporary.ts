@@ -67,6 +67,24 @@ export const PROFILE_FIELDS = [
   { key: 'region', label: 'Location / region' },
 ] as const
 
-export const missingProfile = (p: Person) => PROFILE_FIELDS.filter((f) => !String(p[f.key] ?? '').trim())
+/**
+ * What a person still has to fill in on first sign-in. Everyone gives a mobile number and region and
+ * says whether they learn for themselves or for a business; business accounts also give the
+ * organization and team (department is optional). Profiles completed before this split still count.
+ */
+export function missingProfile(p: Person): string[] {
+  const has = (v?: string) => !!v?.trim()
+  const legacyDone = !p.accountType && PROFILE_FIELDS.every((f) => has(String(p[f.key] ?? '')))
+  if (legacyDone) return []
+  const gaps: string[] = []
+  if (!has(p.phone)) gaps.push('Mobile number')
+  if (!has(p.region)) gaps.push('Region')
+  if (!p.accountType) gaps.push('Account type')
+  if (p.accountType === 'business') {
+    if (!has(p.organization)) gaps.push('Organization')
+    if (!has(p.team)) gaps.push('Team')
+  }
+  return gaps
+}
 
 export const REGIONS = ['Addis Ababa', 'Amhara', 'Oromia', 'Sidama', 'Tigray', 'Afar', 'Somali', 'SNNP', 'Dire Dawa', 'Harari', 'Benishangul-Gumuz', 'Gambela', 'South West']

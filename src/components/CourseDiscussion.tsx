@@ -1,11 +1,11 @@
-import { CheckCircle2, ChevronDown, ChevronRight, ChevronUp, EyeOff, Flag, Lock, MessageSquare, Pencil, Pin, Plus, Search, Send, Sparkles, ThumbsUp, Trash2 } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronRight, ChevronUp, EyeOff, Lock, MessageSquare, Pencil, Pin, Plus, Search, Send, Sparkles, ThumbsUp, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { RowMenu, type RowMenuItem } from './RowMenu'
 import { useFeedback } from './Feedback'
 import { cn } from '../lib/utils'
 import { useAuth } from '../store/Auth'
 import { UserAvatar } from './UserAvatar'
-import { addReply, addThread, deleteReply, deleteThread, loadThreads, onThreadsChange, toggleReplyFlag, toggleReplyUpvote, toggleThreadFlag, toggleThreadUpvote, updateReply, updateThread, type ForumComment, type ForumThread } from '../lib/discussions'
+import { addReply, addThread, deleteReply, deleteThread, loadThreads, onThreadsChange, toggleReplyUpvote, toggleThreadUpvote, updateReply, updateThread, type ForumComment, type ForumThread } from '../lib/discussions'
 
 export function CourseDiscussion({
   trainingId,
@@ -68,32 +68,14 @@ export function CourseDiscussion({
           { label: 'Edit', icon: Pencil, onClick: () => setEditing({ threadId: t.id, title: t.title, content: t.content }) },
           { label: 'Delete', icon: Trash2, danger: true, onClick: () => void removeThread(t) },
         ]
-      : [
-          {
-            label: t.flaggedBy?.includes(me) ? 'Withdraw report' : 'Report to admins',
-            icon: Flag,
-            onClick: () => {
-              toggleThreadFlag(t.id, me)
-              toast(t.flaggedBy?.includes(me) ? 'Report withdrawn' : 'Reported — an admin will review it')
-            },
-          },
-        ]
+      : []
   const replyMenu = (t: ForumThread, r: ForumComment): RowMenuItem[] =>
     r.authorId === me
       ? [
           { label: 'Edit', icon: Pencil, onClick: () => setEditing({ threadId: t.id, replyId: r.id, title: '', content: r.content }) },
           { label: 'Delete', icon: Trash2, danger: true, onClick: () => void removeReply(t, r) },
         ]
-      : [
-          {
-            label: r.flaggedBy?.includes(me) ? 'Withdraw report' : 'Report to admins',
-            icon: Flag,
-            onClick: () => {
-              toggleReplyFlag(t.id, r.id, me)
-              toast(r.flaggedBy?.includes(me) ? 'Report withdrawn' : 'Reported — an admin will review it')
-            },
-          },
-        ]
+      : []
 
   const handleUpvoteThread = (threadId: string) => {
     toggleThreadUpvote(threadId, me)

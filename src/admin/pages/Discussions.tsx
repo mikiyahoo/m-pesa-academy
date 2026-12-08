@@ -1,4 +1,4 @@
-import { CheckCircle2, EyeOff, Flag, Lock, LockOpen, MessageSquare, MessagesSquare, Pin, PinOff, RotateCcw, Send, ShieldCheck, Trash2, Eye } from 'lucide-react'
+import { CheckCircle2, EyeOff, Lock, LockOpen, MessageSquare, MessagesSquare, Pin, PinOff, RotateCcw, Send, Trash2, Eye } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useFeedback } from '../../components/Feedback'
@@ -10,7 +10,6 @@ import {
   addReply,
   deleteReply,
   deleteThread,
-  flagCount,
   isUnanswered,
   loadThreads,
   onThreadsChange,
@@ -21,11 +20,12 @@ import {
 } from '../../lib/discussions'
 import { cn } from '../../lib/utils'
 import { useAuth } from '../../store/Auth'
+import { canDelete } from '../permissions'
 import { useScope } from '../scope'
 import { useAdmin } from '../store'
 import { Badge, Button, Empty, PageHeader, SearchInput, Select, StatCard, TabBar, Tabs } from '../ui'
 
-type View = 'unanswered' | 'reported' | 'all' | 'hidden'
+type View = 'unanswered' | 'all' | 'hidden'
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -54,7 +54,9 @@ export function useScopedThreads() {
 
 export function AdminDiscussions() {
   const { threads, titles } = useScopedThreads()
-  const { update } = useAdmin()
+  const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const { user } = useAuth()
   const { toast, confirm } = useFeedback()
   const [params, setParams] = useSearchParams()
@@ -67,13 +69,11 @@ export function AdminDiscussions() {
   const inTraining = training === 'ALL' ? threads : threads.filter((t) => t.trainingId === training)
   const counts = {
     unanswered: inTraining.filter((t) => !t.hidden && isUnanswered(t)).length,
-    reported: inTraining.filter((t) => flagCount(t) > 0).length,
     all: inTraining.length,
     hidden: inTraining.filter((t) => t.hidden || t.replies.some((r) => r.hidden)).length,
   }
   const shown = inTraining.filter((t) => {
     if (view === 'unanswered' && (t.hidden || !isUnanswered(t))) return false
-    if (view === 'reported' && !flagCount(t)) return false
     if (view === 'hidden' && !(t.hidden || t.replies.some((r) => r.hidden))) return false
     const needle = q.trim().toLowerCase()
     return !needle || [t.title, t.content, t.authorName, ...t.replies.map((r) => r.content)].some((x) => x.toLowerCase().includes(needle))
@@ -109,18 +109,19 @@ export function AdminDiscussions() {
     t.hidden
       ? { label: 'Show to learners', icon: Eye, onClick: () => act('Unhid discussion', t, () => updateThread(t.id, { hidden: false }), 'Visible to learners again') }
       : { label: 'Hide from learners', icon: EyeOff, onClick: () => act('Hid discussion', t, () => updateThread(t.id, { hidden: true }), 'Hidden from learners') },
-    ...(flagCount(t)
-      ? [{ label: 'Clear reports', icon: ShieldCheck, onClick: () => act('Cleared discussion reports', t, () => updateThread(t.id, { flaggedBy: [], replies: t.replies.map((r) => ({ ...r, flaggedBy: [] })) }), 'Reports cleared') }]
+    ...(allowDelete
+      ? [
+          {
+            label: 'Delete question',
+            icon: Trash2,
+            danger: true,
+            onClick: async () => {
+              if (!(await confirm({ title: `Delete “${t.title}”?`, message: 'The question and all its replies are removed for everyone.', confirmLabel: 'Delete' }))) return
+              act('Deleted discussion', t, () => deleteThread(t.id), 'Question deleted')
+            },
+          },
+        ]
       : []),
-    {
-      label: 'Delete question',
-      icon: Trash2,
-      danger: true,
-      onClick: async () => {
-        if (!(await confirm({ title: `Delete “${t.title}”?`, message: 'The question and all its replies are removed for everyone.', confirmLabel: 'Delete' }))) return
-        act('Deleted discussion', t, () => deleteThread(t.id), 'Question deleted')
-      },
-    },
   ]
 
   const replyMenu = (t: ForumThread, r: ForumComment): RowMenuItem[] => [
@@ -130,16 +131,19 @@ export function AdminDiscussions() {
     r.hidden
       ? { label: 'Show to learners', icon: Eye, onClick: () => act('Unhid reply', t, () => updateReply(t.id, r.id, { hidden: false }), 'Reply visible again') }
       : { label: 'Hide from learners', icon: EyeOff, onClick: () => act('Hid reply', t, () => updateReply(t.id, r.id, { hidden: true }), 'Reply hidden') },
-    ...(r.flaggedBy?.length ? [{ label: 'Clear reports', icon: ShieldCheck, onClick: () => act('Cleared reply reports', t, () => updateReply(t.id, r.id, { flaggedBy: [] }), 'Reports cleared') }] : []),
-    {
-      label: 'Delete reply',
-      icon: Trash2,
-      danger: true,
-      onClick: async () => {
-        if (!(await confirm({ title: 'Delete this reply?', message: `By ${r.authorName}. It is removed for everyone.`, confirmLabel: 'Delete' }))) return
-        act('Deleted reply', t, () => deleteReply(t.id, r.id), 'Reply deleted')
-      },
-    },
+    ...(allowDelete
+      ? [
+          {
+            label: 'Delete reply',
+            icon: Trash2,
+            danger: true,
+            onClick: async () => {
+              if (!(await confirm({ title: 'Delete this reply?', message: `By ${r.authorName}. It is removed for everyone.`, confirmLabel: 'Delete' }))) return
+              act('Deleted reply', t, () => deleteReply(t.id, r.id), 'Reply deleted')
+            },
+          },
+        ]
+      : []),
   ]
 
   const trainingOptions = [...titles.entries()].filter(([id]) => threads.some((t) => t.trainingId === id))
@@ -147,9 +151,8 @@ export function AdminDiscussions() {
   return (
     <>
       <PageHeader title="Discussions" description="Answer learners' questions and keep course forums on topic." />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard icon={MessageSquare} label="Waiting for an answer" value={counts.unanswered} tone={counts.unanswered ? 'amber' : 'zinc'} />
-        <StatCard icon={Flag} label="Reported" value={counts.reported} tone={counts.reported ? 'red' : 'zinc'} />
         <StatCard icon={CheckCircle2} label="Answered" value={inTraining.filter((t) => !isUnanswered(t)).length} tone="green" />
         <StatCard icon={MessagesSquare} label="All questions" value={counts.all} />
       </div>
@@ -164,7 +167,6 @@ export function AdminDiscussions() {
           label="Discussion filter"
           items={[
             { value: 'unanswered', label: 'Unanswered', count: counts.unanswered },
-            { value: 'reported', label: 'Reported', count: counts.reported },
             { value: 'hidden', label: 'Hidden', count: counts.hidden },
             { value: 'all', label: 'All', count: counts.all },
           ]}
@@ -198,7 +200,7 @@ export function AdminDiscussions() {
         <div className="rounded-2xl border border-zinc-200/80 bg-surface">
           <Empty
             icon={MessagesSquare}
-            title={view === 'unanswered' ? 'Every question has an answer' : view === 'reported' ? 'Nothing reported' : 'No discussions here'}
+            title={view === 'unanswered' ? 'Every question has an answer' : 'No discussions here'}
             text={threads.length ? 'Try another filter or training.' : 'Questions learners ask in their courses appear here.'}
           />
         </div>
@@ -207,7 +209,6 @@ export function AdminDiscussions() {
           {/* Question list */}
           <ul className="scrollbar-thin space-y-2 lg:max-h-[calc(100vh-17rem)] lg:overflow-y-auto lg:pr-1">
             {shown.map((t) => {
-              const flags = flagCount(t)
               const active = open?.id === t.id
               return (
                 <li key={t.id}>
@@ -230,11 +231,6 @@ export function AdminDiscussions() {
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {isUnanswered(t) ? <Badge tone="amber">Unanswered</Badge> : <Badge tone="green">Answered</Badge>}
-                      {flags > 0 && (
-                        <Badge tone="red">
-                          {flags} report{flags === 1 ? '' : 's'}
-                        </Badge>
-                      )}
                       {t.locked && <Badge>Locked</Badge>}
                       {t.hidden && <Badge>Hidden</Badge>}
                     </div>
@@ -267,7 +263,6 @@ export function AdminDiscussions() {
               {open.content && <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">{open.content}</p>}
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {open.upvotes > 0 && <Badge>▲ {open.upvotes} upvotes</Badge>}
-                {(open.flaggedBy?.length ?? 0) > 0 && <Badge tone="red">Reported by {open.flaggedBy!.length}</Badge>}
                 {open.hidden && <Badge tone="amber">Hidden from learners</Badge>}
                 {open.locked && <Badge>Replies locked</Badge>}
               </div>
@@ -290,7 +285,6 @@ export function AdminDiscussions() {
                         {r.isTrainer && <Badge tone="green">Trainer</Badge>}
                         {r.id === open.pinnedReplyId && <Badge tone="red">Best answer</Badge>}
                         {r.hidden && <Badge tone="amber">Hidden</Badge>}
-                        {(r.flaggedBy?.length ?? 0) > 0 && <Badge tone="red">Reported by {r.flaggedBy!.length}</Badge>}
                         <span className="ml-auto text-xs text-zinc-400">{when(r.createdAt)}</span>
                         <RowMenu label={`Actions for reply by ${r.authorName}`} items={replyMenu(open, r)} />
                       </div>
@@ -325,10 +319,10 @@ export function AdminDiscussions() {
   )
 }
 
-/** Questions that need someone: unanswered (and visible) or reported. Used for the sidebar count. */
+/** Questions that need someone: unanswered and visible. Used for the sidebar count. */
 export function useDiscussionAttention() {
   const { threads } = useScopedThreads()
-  return threads.filter((t) => (!t.hidden && isUnanswered(t)) || flagCount(t) > 0).length
+  return threads.filter((t) => (!t.hidden && isUnanswered(t))).length
 }
 
 /** Small card on a training's page: open questions with a link to the full Discussions page. */
@@ -337,7 +331,6 @@ export function TrainingDiscussionsCard({ trainingId }: { trainingId: string }) 
   const [threads, setThreads] = useState<ForumThread[]>(() => loadThreads().filter((t) => t.trainingId === key))
   useEffect(() => onThreadsChange(() => setThreads(loadThreads().filter((t) => t.trainingId === key))), [key])
   const waiting = threads.filter((t) => !t.hidden && isUnanswered(t))
-  const reported = threads.filter((t) => flagCount(t) > 0).length
   return (
     <div className="rounded-2xl border border-zinc-200/80 bg-surface p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
@@ -347,7 +340,7 @@ export function TrainingDiscussionsCard({ trainingId }: { trainingId: string }) 
         </Link>
       </div>
       <p className="mt-1 text-xs text-zinc-500">
-        {threads.length} question{threads.length === 1 ? '' : 's'} · {waiting.length} waiting for an answer{reported ? ` · ${reported} reported` : ''}
+        {threads.length} question{threads.length === 1 ? '' : 's'} · {waiting.length} waiting for an answer
       </p>
       {waiting.length > 0 ? (
         <ul className="mt-3 space-y-2">

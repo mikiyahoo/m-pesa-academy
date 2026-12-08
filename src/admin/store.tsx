@@ -131,6 +131,16 @@ export function TrainerScope({ trainerId, children }: { trainerId: string; child
  * submissions, feedback and alerts of those trainings; its people (plus the trainers and learners
  * on its trainings, so names resolve), its groups and its own audit trail. Nothing from other departments.
  */
+/** Content a department admin keeps separate from the main admin's: their own journeys, materials, set-up and so on. */
+const DEPARTMENT_CONTENT = ['materials', 'journeys', 'assessments', 'questionBank', 'feedbackForms', 'feedbackBank', 'templates', 'trainingTypes', 'categories', 'venues'] as const
+type DeptContentKey = (typeof DEPARTMENT_CONTENT)[number]
+
+/**
+ * A department admin's view: only their department's trainings, people and requests, and only content their
+ * department created (a separate "child admin" workspace). Anything they create is tagged with the department.
+ * Content the main admin made stays hidden, except what the department's own existing trainings already use,
+ * so those trainings still display.
+ */
 export function DepartmentScope({ department, children }: { department: string; children: ReactNode }) {
   const ctx = useAdmin()
   const value = useMemo(() => {
@@ -143,8 +153,36 @@ export function DepartmentScope({ department, children }: { department: string; 
     const visible = new Set([...inDept, ...trainings.flatMap((t) => [...t.participantIds, ...trainerIdsOf(t)]), ...requests.map((r) => r.requesterId)])
     const people = d.people.filter((p) => visible.has(p.id))
     const names = new Set([...people.filter((p) => inDept.has(p.id)).map((p) => p.name), ...trainings.map((t) => t.name)])
+
+    // Content the department's own trainings use (kept visible so they still show properly).
+    const usedJourneys = new Set(trainings.flatMap((t) => [t.journeyId, ...(t.journeyIds ?? [])]))
+    const usedMaterials = new Set([
+      ...trainings.flatMap((t) => t.extraMaterialIds ?? []),
+      ...d.journeys.filter((j) => usedJourneys.has(j.id)).flatMap((j) => j.modules.flatMap((m) => m.materialIds)),
+    ])
+    const used = new Set<string>([
+      ...usedJourneys,
+      ...usedMaterials,
+      ...trainings.flatMap((t) => [t.typeId, t.categoryId, t.preAssessmentId, t.postAssessmentId, t.feedbackFormId, t.certificateTemplateId].filter((x): x is string => !!x)),
+    ])
+    const mine = <T extends { id: string; department?: string }>(list: T[] | undefined) => list?.filter((x) => x.department === department || used.has(x.id))
+
+    // New content created here belongs to this department.
+    const update: AdminStore['update'] = (fn, log) =>
+      ctx.update((full) => {
+        const next = fn(full)
+        const tagged = { ...next } as AdminData
+        for (const key of DEPARTMENT_CONTENT) {
+          const before = new Set((full[key] ?? []).map((x) => x.id))
+          const list = next[key] as { id: string; department?: string }[] | undefined
+          if (list) (tagged as Record<DeptContentKey, unknown>)[key] = list.map((x) => (before.has(x.id) || x.department ? x : { ...x, department }))
+        }
+        return tagged
+      }, log)
+
     return {
       ...ctx,
+      update,
       data: {
         ...d,
         trainings,
@@ -155,6 +193,16 @@ export function DepartmentScope({ department, children }: { department: string; 
         requests,
         alerts: d.alerts.filter((a) => own.has(a.trainingId)),
         auditLogs: d.auditLogs.filter((l) => names.has(l.actor) || names.has(l.target) || l.target === department),
+        materials: mine(d.materials)!,
+        journeys: mine(d.journeys)!,
+        assessments: mine(d.assessments)!,
+        questionBank: mine(d.questionBank)!,
+        feedbackForms: mine(d.feedbackForms)!,
+        feedbackBank: mine(d.feedbackBank)!,
+        templates: mine(d.templates)!,
+        trainingTypes: mine(d.trainingTypes)!,
+        categories: mine(d.categories)!,
+        venues: mine(d.venues),
       },
     }
   }, [ctx, department])

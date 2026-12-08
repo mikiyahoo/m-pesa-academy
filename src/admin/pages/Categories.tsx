@@ -1,6 +1,6 @@
 import { Pencil, Plus, Tags, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { permissionsOf } from '../permissions'
+import { canDelete, permissionsOf } from '../permissions'
 import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import type { Category } from '../types'
@@ -123,6 +123,7 @@ export function AdminCategories() {
   const perms = scope.role === 'admin' ? null : permissionsOf(data)[scope.role]
   const canCategories = !perms || perms.categories
   const canSubs = !perms || perms.subcategories
+  const allowDelete = canDelete(data, scope.role)
 
   const usage = (c: Category) => data.trainings.filter((t) => t.categoryId === c.id).length + data.requests.filter((r) => r.categories.includes(c.name)).length
   const subUsage = (subId: string) => data.trainings.filter((t) => t.subcategoryId === subId).length
@@ -168,16 +169,18 @@ export function AdminCategories() {
                     <Button size="sm" variant="ghost" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>
                       <Pencil className="size-3.5" />
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={used > 0}
-                      title={used ? 'In use — can’t be deleted' : 'Delete'}
-                      onClick={() => update((d) => ({ ...d, categories: d.categories.filter((x) => x.id !== c.id) }), { action: 'Deleted category', target: c.name })}
-                      aria-label={`Delete ${c.name}`}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                    {allowDelete && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={used > 0}
+                        title={used ? 'In use — can’t be deleted' : 'Delete'}
+                        onClick={() => update((d) => ({ ...d, categories: d.categories.filter((x) => x.id !== c.id) }), { action: 'Deleted category', target: c.name })}
+                        aria-label={`Delete ${c.name}`}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    )}
                   </div>}
                 </div>
 
@@ -203,7 +206,7 @@ export function AdminCategories() {
                             {s.name}
                           </button>
                           {subUsage(s.id) > 0 && <span className="text-zinc-400">· {subUsage(s.id)}</span>}
-                          {canSubs && <button
+                          {canSubs && allowDelete && <button
                             type="button"
                             disabled={subUsage(s.id) > 0}
                             onClick={() => setSubs(c, c.subcategories.filter((x) => x.id !== s.id), 'Removed sub-category', `${c.name} › ${s.name}`)}

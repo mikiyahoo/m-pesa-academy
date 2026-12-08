@@ -2,6 +2,8 @@ import { Building2, MapPin, Pencil, Plus, Tag, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useFeedback } from '../../components/Feedback'
 import { RowMenu } from '../../components/RowMenu'
+import { canDelete } from '../permissions'
+import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import type { Venue } from '../types'
 import { Badge, Button, Card, CardTitle, Empty, Field, Input, Modal, PageHeader, SearchInput, Select, TabBar, Table } from '../ui'
@@ -115,6 +117,8 @@ function VenueTypesCard() {
 
 export function AdminVenues() {
   const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const { confirm } = useFeedback()
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Venue | 'new' | null>(null)
@@ -175,7 +179,7 @@ export function AdminVenues() {
                     label={`Actions for ${v.name}`}
                     items={[
                       { label: 'Edit', icon: Pencil, onClick: () => setEditing(v) },
-                      { label: 'Remove', icon: Trash2, onClick: () => void remove(v), danger: true },
+                      ...(allowDelete ? [{ label: 'Remove', icon: Trash2, onClick: () => void remove(v), danger: true }] : []),
                     ]}
                   />
                 </td>

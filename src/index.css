@@ -134,6 +134,16 @@ body {
     size: landscape;
     margin: 10mm;
   }
+  /* View-only previews (components/ViewOnly): printing the page while one is open prints nothing. */
+  body.view-only-open > * {
+    display: none !important;
+  }
+  body.view-only-open::after {
+    content: 'This document is view-only and cannot be printed.';
+    display: block;
+    padding: 40px;
+    font: 600 16px system-ui, sans-serif;
+  }
 }
 
 @keyframes slidein {

@@ -89,7 +89,7 @@ function UserFilterMenu({ label, options, selected, onChange }: UserFilterMenuPr
   )
 }
 
-function UserModal({ person, onClose }: { person?: Person; onClose: () => void }) {
+export function UserModal({ person, onClose }: { person?: Person; onClose: () => void }) {
   const { data, update } = useAdmin()
   const { user } = useAuth()
   const scope = useScope()
@@ -112,6 +112,7 @@ function UserModal({ person, onClose }: { person?: Person; onClose: () => void }
     region: person?.region ?? '',
     groupIds: person?.groupIds ?? [],
   })
+  const emailLocked = !!person && person.status !== 'Inactive'
   const emailTaken = data.people.some((p) => p.email.toLowerCase() === form.email.trim().toLowerCase() && p.id !== person?.id)
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
   const today = new Date().toISOString().slice(0, 10)
@@ -144,6 +145,7 @@ function UserModal({ person, onClose }: { person?: Person; onClose: () => void }
       changes: person
         ? [
             { field: 'Name', from: person.name, to: next.name },
+            { field: 'Email', from: person.email, to: next.email },
             { field: 'Phone', from: person.phone, to: next.phone },
             { field: 'Role', from: person.role, to: next.role },
             { field: 'Status', from: person.status, to: next.status },
@@ -187,8 +189,14 @@ function UserModal({ person, onClose }: { person?: Person; onClose: () => void }
         <Field label="Name">
           <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
         </Field>
-        <Field label={person ? 'Email (read-only)' : 'Email'}>
-          <Input type="email" value={form.email} readOnly={!!person} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@safaricom.et" className={cn(person && 'bg-zinc-50 text-zinc-500')} />
+        {/* Email is the sign-in identity: fixed for active users, editable once the account is inactive. */}
+        <Field label={emailLocked ? 'Email (read-only)' : 'Email'}>
+          <Input type="email" value={form.email} readOnly={emailLocked} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@safaricom.et" className={cn(emailLocked && 'bg-zinc-50 text-zinc-500')} />
+          {emailLocked ? (
+            <span className="mt-1 block text-xs text-zinc-500">To change it, deactivate the user first.</span>
+          ) : person ? (
+            <span className="mt-1 block text-xs text-zinc-500">This user is inactive, so the email can be changed. They’ll sign in with the new one once restored.</span>
+          ) : null}
           {form.email && !emailValid && <span className="mt-1 block text-xs text-brand-600">Enter a valid email.</span>}
           {emailTaken && <span className="mt-1 block text-xs text-brand-600">This email is already in use.</span>}
         </Field>
@@ -693,7 +701,9 @@ export function AdminUserView() {
           <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6">
             <h2 className="text-base font-bold text-zinc-900">Organization</h2>
             <dl className="mt-4 divide-y divide-zinc-100">
+              {person.accountType && <ProfileRow icon={UserCheck} label="Account" value={person.accountType === 'business' ? 'Business' : 'Personal'} />}
               <ProfileRow icon={Building2} label="Organization" value={person.organization} />
+              {person.team && <ProfileRow icon={Users} label="Team" value={person.team} />}
               <ProfileRow icon={Briefcase} label="Department" value={person.department} />
               <ProfileRow icon={Award} label="Designation" value={person.designation} />
             </dl>

@@ -6,6 +6,8 @@ import { useFeedback } from '../../components/Feedback'
 import { cn, localISO, todayISO } from '../../lib/utils'
 import { dateTime, shortDate } from '../helpers'
 import { EMAIL_RE, isInternalEmail, mergeParticipants, normalizePhone, parseParticipants } from '../requests'
+import { canDelete } from '../permissions'
+import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import { acceptLink, accessLabel, accessState, addDays, DEFAULT_GRACE_DAYS, daysLeft, isTemporary, makeInviteToken, trainingsFor, type AccessState } from '../temporary'
 import type { Person, RequestParticipant } from '../types'
@@ -513,6 +515,8 @@ const GuestPill = () => (
 
 export function AdminTemporaryAccess() {
   const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const { toast, confirm } = useFeedback()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -748,7 +752,7 @@ export function AdminTemporaryAccess() {
                               <button onClick={() => copy(p)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-zinc-700 hover:bg-zinc-100"><Copy className="size-4" /> Copy sign-in link</button>
                               <button onClick={() => { setMenu(null); update((d) => d, { action: 'Resent invite email', target: p.name, silent: true }); toast(p.email ? `Invite email resent to ${p.email}` : `Invite SMS resent to ${p.phone}`) }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-zinc-700 hover:bg-zinc-100"><Mail className="size-4" /> Resend invite</button>
                               <button onClick={() => (setInvitingTo(p), setMenu(null))} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-zinc-700 hover:bg-zinc-100"><GraduationCap className="size-4" /> Invite to a training</button>
-                              {isGuest(p) && (
+                              {isGuest(p) && allowDelete && (
                                 <button onClick={() => (setMenu(null), void deleteGuest(p))} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-brand-700 hover:bg-brand-50"><Trash2 className="size-4" /> Delete account</button>
                               )}
                               {state === 'revoked' ? (

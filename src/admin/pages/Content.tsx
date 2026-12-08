@@ -10,6 +10,7 @@ import { MaterialPreview, materialIcon } from '../MaterialPreview'
 import { MaterialAttachmentPreview } from '../MaterialAttachmentPreview'
 import { StoredVideo } from '../StoredVideo'
 import { SelectMenu } from '../../components/Pickers'
+import { canDelete } from '../permissions'
 import { useScope } from '../scope'
 import { videoSource } from '../embeds'
 import { uid, useAdmin } from '../store'
@@ -166,6 +167,8 @@ function NewJourneyModal({ onClose, journey }: { onClose: () => void; journey?: 
 
 export function AdminJourneys() {
   const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const { confirm, toast } = useFeedback()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
@@ -209,7 +212,7 @@ export function AdminJourneys() {
                     { label: 'Open', icon: Eye, onClick: () => navigate(`/admin/journeys/${j.id}`), primary: true },
                     { label: 'Edit details', icon: Pencil, onClick: () => setEditing(j) },
                     { label: 'Duplicate', icon: Copy, onClick: () => duplicate(j) },
-                    { label: used ? `Delete (used by ${used})` : 'Delete', icon: Trash2, onClick: () => void remove(j, used), danger: true },
+                    ...(allowDelete ? [{ label: used ? `Delete (used by ${used})` : 'Delete', icon: Trash2, onClick: () => void remove(j, used), danger: true }] : []),
                   ]}
                 />
               </div>
@@ -248,6 +251,8 @@ export function AdminJourneys() {
 export function AdminJourneyDetail() {
   const { id = '' } = useParams()
   const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const journey = data.journeys.find((j) => j.id === id)
   const [newModule, setNewModule] = useState('')
   const [locking, setLocking] = useState(false)
@@ -483,7 +488,7 @@ export function AdminJourneyDetail() {
                     items={[
                       { label: 'Rename', icon: Pencil, onClick: () => setRenaming(m.id) },
                       { label: m.skippable ? 'Make required' : 'Make optional', icon: m.skippable ? Lock : LockOpen, onClick: () => save(journey.modules.map((x) => (x.id === m.id ? { ...x, skippable: !m.skippable || undefined } : x)), m.skippable ? `Made ${m.title} required` : `Made ${m.title} optional`) },
-                      { label: 'Delete module', icon: Trash2, danger: true, onClick: () => save(journey.modules.filter((x) => x.id !== m.id), `Deleted module ${m.title}`) },
+                      ...(allowDelete ? [{ label: 'Delete module', icon: Trash2, danger: true, onClick: () => save(journey.modules.filter((x) => x.id !== m.id), `Deleted module ${m.title}`) }] : []),
                     ]}
                   />
                 </div>
@@ -1451,7 +1456,7 @@ export function AdminMaterials() {
           ...(canDownloadFile(m) ? [{ label: 'Assign material', icon: UserPlus, onClick: () => setAssigning(m) }] : []),
           { label: 'Edit details', icon: Pencil, onClick: () => setEditing(m) },
           ...(canDownloadFile(m) ? [{ label: 'Replace file', icon: RefreshCw, onClick: () => setReplacing(m) }] : []),
-          ...(!scope.trainerId ? [{ label: 'Delete', icon: Trash2, danger: true, onClick: () => void remove(m) }] : []),
+          ...(canDelete(data, scope.role) && !scope.trainerId ? [{ label: 'Delete', icon: Trash2, danger: true, onClick: () => void remove(m) }] : []),
         ]
       : []),
   ]

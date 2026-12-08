@@ -10,6 +10,7 @@ export type Service =
   | 'users' | 'groups' | 'temporaryAccess' | 'departments'
   | 'reports' | 'leaderboard'
   | 'trainingTypes' | 'categories' | 'subcategories' | 'venues' | 'auditLogs'
+  | 'deleteActions'
 
 export type LimitedRole = 'department' | 'trainer'
 export type LegacyArea = 'trainings' | 'requests' | 'content' | 'assessments' | 'feedback' | 'discussions' | 'certificates' | 'people' | 'reports' | 'settings'
@@ -45,6 +46,7 @@ export const SERVICES: { id: Service; group: string; label: string; detail: stri
   { id: 'subcategories', group: 'Configuration & audit', label: 'Sub-categories', detail: 'Add, rename and remove sub-categories under a category' },
   { id: 'venues', group: 'Configuration & audit', label: 'Venues', detail: 'Configure training venues and locations' },
   { id: 'auditLogs', group: 'Configuration & audit', label: 'Audit log', detail: 'Review administrative changes and access history' },
+  { id: 'deleteActions', group: 'Actions', label: 'Delete actions', detail: 'Delete trainings, content, categories, venues and other records' },
 ]
 
 /** Services each limited portal can actually route to. Departments are always main-admin only. */
@@ -54,7 +56,7 @@ const DEFAULT_ON: Record<LimitedRole, ReadonlySet<Service>> = {
   trainer: new Set([
     'trainings', 'attendance', 'requests', 'journeys', 'materials', 'assignments',
     'assessmentsPre', 'assessmentsPost', 'submissions', 'feedbackForms', 'feedbackResponses',
-    'discussions', 'certificates', 'users', 'groups', 'reports', 'leaderboard', 'trainingTypes',
+    'discussions', 'certificates', 'users', 'groups', 'reports', 'leaderboard', 'trainingTypes', 'deleteActions',
   ]),
 }
 
@@ -75,6 +77,7 @@ const LEGACY_AREA_FOR: Record<Service, LegacyArea> = {
   users: 'people', groups: 'people', temporaryAccess: 'people', departments: 'people',
   reports: 'reports', leaderboard: 'reports',
   trainingTypes: 'settings', categories: 'settings', subcategories: 'settings', venues: 'settings', auditLogs: 'settings',
+  deleteActions: 'settings',
 }
 
 const LEGACY_DEFAULTS: Record<LimitedRole, Record<LegacyArea, boolean>> = {
@@ -156,4 +159,10 @@ export function canOpen(data: AdminData, role: 'admin' | LimitedRole, path: stri
   // The Categories page also opens for someone who may only manage sub-categories.
   if (service === 'categories') return permissionsOf(data)[role].categories || permissionsOf(data)[role].subcategories
   return !service || permissionsOf(data)[role][service]
+}
+
+/** Whether the given role is allowed to perform delete actions. Admins can always delete. */
+export function canDelete(data: AdminData, role: 'admin' | LimitedRole) {
+  if (role === 'admin') return true
+  return permissionsOf(data)[role].deleteActions
 }

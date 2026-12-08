@@ -1,7 +1,8 @@
-import { Download, FileText, LoaderCircle, Presentation } from 'lucide-react'
+import { FileText, LoaderCircle, Presentation } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatBytes, getMaterialFile } from './materialFiles'
 import { PptxViewer } from '../components/PptxViewer'
+import { PdfPages, ViewOnly } from '../components/ViewOnly'
 import type { MaterialType } from './types'
 
 type Attachment = { blob: Blob; name: string; size: number; url: string }
@@ -13,7 +14,6 @@ export function MaterialAttachmentPreview({
   fileId,
   fileName,
   fileSize,
-  allowDownload = true,
 }: {
   type: MaterialType
   title: string
@@ -21,7 +21,6 @@ export function MaterialAttachmentPreview({
   fileId?: string
   fileName?: string
   fileSize?: number
-  allowDownload?: boolean
 }) {
   const [attachment, setAttachment] = useState<Attachment | null>(null)
   const [loading, setLoading] = useState(false)
@@ -71,6 +70,7 @@ export function MaterialAttachmentPreview({
   const isDocx = ext === 'docx'
 
   return (
+    <ViewOnly>
     <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
       <div className="flex min-w-0 items-center gap-3 border-b border-zinc-100 bg-zinc-50 px-3 py-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
@@ -82,11 +82,7 @@ export function MaterialAttachmentPreview({
             {attachment ? `${ext.toUpperCase() || 'FILE'} · ${formatBytes(attachment.size)}` : 'Attachment preview'}
           </span>
         </span>
-        {attachment && allowDownload && (
-          <a href={attachment.url} download={attachment.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-700 transition hover:bg-brand-50">
-            <Download className="size-3.5" /> Download
-          </a>
-        )}
+        {attachment && <span className="shrink-0 rounded-full bg-zinc-200/70 px-2 py-0.5 text-[11px] font-semibold text-zinc-600">View only</span>}
       </div>
 
       {loading ? (
@@ -96,18 +92,16 @@ export function MaterialAttachmentPreview({
       ) : !attachment ? (
         <div className="p-5 text-sm text-zinc-600">No uploaded file is attached to this material.</div>
       ) : isPdf ? (
-        <iframe title={`${title} attachment preview`} src={attachment.url} className="h-[min(65vh,42rem)] min-h-72 w-full bg-zinc-100" />
+        <PdfPages url={attachment.url} title={title} />
       ) : isPptx ? (
         <div className="max-h-[65vh] overflow-auto p-3 sm:p-4"><PptxViewer url={attachment.url} title={title} /></div>
       ) : isDocx ? (
         <DocxTextPreview blob={attachment.blob} />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <p className="text-sm text-zinc-600">This file type cannot be displayed in the browser. Download the attachment to open it.</p>
-          <a href={attachment.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-700 hover:underline">Open attachment</a>
-        </div>
+        <p className="p-5 text-sm text-zinc-600">This file type can’t be previewed in the portal.</p>
       )}
     </section>
+    </ViewOnly>
   )
 }
 
@@ -142,7 +136,7 @@ function DocxTextPreview({ blob }: { blob: Blob }) {
     return () => { active = false }
   }, [blob])
 
-  if (error) return <div className="p-5 text-sm text-zinc-600">This Word document could not be previewed. Download the attachment to open it.</div>
+  if (error) return <div className="p-5 text-sm text-zinc-600">This Word document could not be previewed. </div>
   if (!paragraphs) return <div className="grid h-48 place-items-center text-sm text-zinc-500"><span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin" /> Preparing document preview…</span></div>
 
   return (

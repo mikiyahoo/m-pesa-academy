@@ -1,8 +1,9 @@
-import { Check, CheckCircle2, Download, FileText, Maximize2, RectangleHorizontal, RotateCcw, Timer } from "lucide-react";
+import { Check, CheckCircle2, FileText, Maximize2, RectangleHorizontal, RotateCcw, Timer } from "lucide-react";
 import { PptxViewer, SlidesDialog } from "../../../components/PptxViewer";
+import { ViewOnly } from "../../../components/ViewOnly";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { canDownload, DOCUMENT_MIN_SECONDS } from "../../../data/trainings";
+import { DOCUMENT_MIN_SECONDS } from "../../../data/trainings";
 import { cn } from "../../../lib/utils";
 import type { Module } from "../../../types";
 import { Watermark, btnPrimary, clock } from "./shared";
@@ -29,7 +30,7 @@ function learnPoints(m: Module) {
 /**
  * Document lesson, laid out like a video: the material opens straight away at the top, with the
  * title, completion and description below. A minimum reading time must pass before it can be
- * marked complete (TE-3.1); the source deck stays downloadable where allowed (D4).
+ * marked complete (TE-3.1); it is view only: no download, save or print.
  */
 export function ReadingItem({ module: m, index, total, done, canUndo, watermark, onComplete, onUndo }: Props) {
   const [elapsed, setElapsed] = useState(0);
@@ -59,13 +60,7 @@ export function ReadingItem({ module: m, index, total, done, canUndo, watermark,
           <button type="button" onClick={() => setShowDeck("full")} aria-haspopup="dialog" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50">
             <Maximize2 className="size-3.5" /> Full screen
           </button>
-          {canDownload(m) ? (
-            <a href={m.deck} download className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50">
-              <Download className="size-3.5" /> Download slides
-            </a>
-          ) : (
-            <span className="rounded-xl bg-zinc-100 px-3 py-2 text-xs font-medium text-zinc-500">View only</span>
-          )}
+          <span className="rounded-xl bg-zinc-100 px-3 py-2 text-xs font-medium text-zinc-500">View only</span>
           {/* Slide controls at the end, from the viewer. */}
           <span ref={setNavEl} className="flex items-center empty:hidden" />
         </>
@@ -74,7 +69,7 @@ export function ReadingItem({ module: m, index, total, done, canUndo, watermark,
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
       {/* The material itself, first — no extra click to open it. */}
-      <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
+      <ViewOnly className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
         {m.deck ? (
           <div className="p-3 sm:p-4">
             <PptxViewer url={m.deck} title={m.title} thumbsRight navTarget={footerSlot ? navEl : null} />
@@ -108,11 +103,11 @@ export function ReadingItem({ module: m, index, total, done, canUndo, watermark,
           <div className="grid aspect-video place-items-center text-sm text-zinc-500">The trainer hasn't attached the document yet.</div>
         )}
         <Watermark text={watermark} />
-      </div>
+      </ViewOnly>
 
       {/* In the player's bottom bar when it's there; otherwise under the slides. */}
       {tools && (footerSlot ? createPortal(tools, footerSlot) : <div className="mt-3 flex flex-wrap items-center justify-end gap-2 px-1">{tools}</div>)}
-      {m.deck && showDeck && <SlidesDialog url={m.deck} title={m.title} downloadable={canDownload(m)} onClose={() => setShowDeck(false)} startFull={showDeck === "full"} />}
+      {m.deck && showDeck && <SlidesDialog url={m.deck} title={m.title} onClose={() => setShowDeck(false)} startFull={showDeck === "full"} />}
 
       {/* Details line up with the viewer edges, same as the video lesson. */}
       <div className="px-1">
@@ -155,7 +150,7 @@ export function ReadingItem({ module: m, index, total, done, canUndo, watermark,
 
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-600">
           Read through the {m.deck ? "slides" : "document"} above. After {clock(DOCUMENT_MIN_SECONDS)} of reading you can mark it complete to unlock the next lesson.
-          {m.deck && !canDownload(m) ? " This file can be viewed in the portal only." : ""}
+          {" "}It can be viewed in the portal only: downloading, saving and printing are off.
         </p>
 
         <div className="mt-6 flex gap-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/60 p-4 sm:p-5">

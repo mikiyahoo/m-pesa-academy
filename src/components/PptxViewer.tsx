@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, Presentation, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, Maximize2, Minimize2, Presentation, X } from 'lucide-react'
+import { ViewOnly } from './ViewOnly'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../lib/utils'
@@ -293,8 +294,8 @@ export function PptxViewer({ url, title, globalKeys = false, onExitPresent, thum
   )
 }
 
-/** Pop-up slide viewer: dark backdrop, title bar with download and close, slides fitted to the screen. */
-export function SlidesDialog({ url, title, downloadable, onClose, startFull = false }: { url: string; title: string; downloadable?: boolean; onClose: () => void; /** Open straight into full screen instead of the theater pop-up. */ startFull?: boolean }) {
+/** Pop-up slide viewer: dark backdrop, title bar and close; view only, slides fitted to the screen. */
+export function SlidesDialog({ url, title, onClose, startFull = false }: { url: string; title: string; onClose: () => void; /** Open straight into full screen instead of the theater pop-up. */ startFull?: boolean }) {
   const panel = useRef<HTMLDivElement>(null)
   // Full screen fills the window itself, and also asks the browser for real full screen when allowed.
   const [full, setFull] = useState(startFull)
@@ -354,18 +355,13 @@ export function SlidesDialog({ url, title, downloadable, onClose, startFull = fa
             {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
             <span className="hidden sm:inline">{full ? 'Exit full screen' : 'Full screen'}</span>
           </button>
-          {downloadable && (
-            <a href={url} download className="hidden items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 sm:inline-flex">
-              <Download className="size-3.5" /> Download slides
-            </a>
-          )}
           <button type="button" onClick={onClose} aria-label="Close slides" className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900">
             <X className="size-5" />
           </button>
         </header>
-        <div className={cn('min-h-0 flex-1', full ? 'overflow-hidden' : 'scrollbar-thin overflow-y-auto bg-zinc-50/60 p-4 sm:p-6')}>
+        <ViewOnly className={cn('min-h-0 flex-1', full ? 'overflow-hidden' : 'scrollbar-thin overflow-y-auto bg-zinc-50/60 p-4 sm:p-6')}>
           <PptxViewer url={url} title={title} globalKeys thumbsRight onExitPresent={full ? exitFull : undefined} />
-        </div>
+        </ViewOnly>
       </div>
     </div>,
     document.body,

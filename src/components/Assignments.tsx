@@ -1,10 +1,8 @@
 import { BookOpenCheck, CalendarClock, CheckCircle2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { MaterialAttachmentPreview } from '../admin/MaterialAttachmentPreview'
-import { canDownloadFile } from '../admin/materialFiles'
-import { loadAdminData } from '../admin/storage'
+import { ViewOnly } from './ViewOnly'
 import type { Material } from '../admin/types'
-import { activeLearner } from '../lib/learner'
 import { acknowledgeAssignment, assignmentState, markAssignmentOpened, myLearnerId, type AssignmentState } from '../lib/assignments'
 import { cn, formatDate } from '../lib/utils'
 import { useFeedback } from './Feedback'
@@ -48,9 +46,6 @@ export function AssignmentReader({ m, onClose, personId = myLearnerId() }: { m: 
   const { toast } = useFeedback()
   const [acked, setAcked] = useState(!!m.assignmentProgress?.[personId]?.acknowledgedAt)
   const [agree, setAgree] = useState(false)
-  const person = loadAdminData().people.find((item) => item.id === personId)
-  const personGroups = person?.groupIds ?? (activeLearner().personId === personId ? activeLearner().groupIds : [])
-  const downloadable = canDownloadFile(m) && m.downloadableGroupIds.some((g) => personGroups.includes(g))
 
   const panel = useRef<HTMLElement>(null)
   useDialogFocus(panel, onClose)
@@ -76,11 +71,11 @@ export function AssignmentReader({ m, onClose, personId = myLearnerId() }: { m: 
             <X className="size-4" />
           </button>
         </header>
-        <div className="min-h-0 space-y-5 overflow-y-auto px-6 py-5 text-[15px] leading-relaxed text-zinc-700">
+        <ViewOnly className="min-h-0 space-y-5 overflow-y-auto px-6 py-5 text-[15px] leading-relaxed text-zinc-700">
           {m.fileId ? (
             <>
               {m.description && <p>{m.description}</p>}
-              <MaterialAttachmentPreview type={m.type} title={m.title} fileId={m.fileId} fileName={m.fileName} fileSize={m.fileSize} allowDownload={downloadable} />
+              <MaterialAttachmentPreview type={m.type} title={m.title} fileId={m.fileId} fileName={m.fileName} fileSize={m.fileSize} />
             </>
           ) : m.type === 'PRESENTATION' ? (
             <PptxViewer url="/trainings/Sample Training.pptx" title={m.title} />
@@ -98,7 +93,7 @@ export function AssignmentReader({ m, onClose, personId = myLearnerId() }: { m: 
               <span className="font-semibold text-zinc-700">Covers:</span> {m.skills.join(', ')}
             </p>
           )}
-        </div>
+        </ViewOnly>
         <footer className="border-t border-zinc-100 px-6 py-4">
           {!m.requiresAck ? (
             <p className="flex items-center gap-2 text-sm font-medium text-mpesa-700">

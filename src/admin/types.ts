@@ -4,6 +4,8 @@ export type MaterialType = 'DOCUMENT' | 'VIDEO' | 'PRESENTATION' | 'LINK'
 export const MATERIAL_THUMBNAILS = ['red', 'fayda', 'green', 'blue', 'amber', 'zinc'] as const
 
 export type Material = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   title: string
   type: MaterialType
@@ -61,6 +63,8 @@ export type JourneyModule = {
 }
 
 export type Journey = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   name: string
   description: string
@@ -96,6 +100,10 @@ export type Person = {
   designation?: string
   organization?: string
   region?: string
+  /** Self-registered and invited people: learning for themselves, or for a business. */
+  accountType?: 'personal' | 'business'
+  /** Business accounts: the team within the organization. */
+  team?: string
   /** Admin who originally created the profile. */
   createdBy?: string
   /** Temporary (invited) users only (TA-1.3/1.4, URS 2.1). Dates are inclusive. */
@@ -353,6 +361,8 @@ export type AssessmentQuestion = {
 }
 
 export type Assessment = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   title: string
   kind: AssessmentKind
@@ -378,6 +388,8 @@ export type Assessment = {
 
 /** Reusable question bank (Q05), categorised by product. */
 export type QuestionBankItem = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   category: string
   type: QuestionType
@@ -409,6 +421,8 @@ export type AssessmentSubmission = {
 export type FeedbackQuestionType = 'likert' | 'yesno' | 'open'
 
 export type FeedbackForm = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   title: string
   questions: string[]
@@ -419,7 +433,7 @@ export type FeedbackForm = {
 }
 
 /** Reusable feedback questions (F03). */
-export type FeedbackBankItem = { id: string; category: string; question: string; type: FeedbackQuestionType }
+export type FeedbackBankItem = { id: string; category: string; question: string; type: FeedbackQuestionType; department?: string }
 
 export type FeedbackResponse = {
   id: string
@@ -435,6 +449,8 @@ export type FeedbackResponse = {
 }
 
 export type CertificateTemplate = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   name: string
   accent: 'green' | 'red' | 'dark'
@@ -452,6 +468,8 @@ export type CertificateTemplate = {
 
 /** Content / training categories with sub-categories (TA-3.7, URS 2.4). */
 export type Category = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   name: string
   description: string
@@ -459,6 +477,8 @@ export type Category = {
 }
 
 export type TrainingType = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   name: string
   category: 'Internal' | 'Partner' | 'Customer'
@@ -543,6 +563,8 @@ export type AdminData = {
 }
 
 export type Venue = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin content. */
+  department?: string
   id: string
   /** Room or space, e.g. "Training Room 4B". */
   name: string

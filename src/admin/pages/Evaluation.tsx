@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useFeedback } from '../../components/Feedback'
 import { cn } from '../../lib/utils'
+import { canDelete } from '../permissions'
+import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import { feedbackAverage, responseAverage } from '../insights'
 import type { Assessment, AssessmentKind, AssessmentQuestion, AssessmentSubmission, FeedbackForm, FeedbackQuestionType, QuestionBankItem } from '../types'
@@ -245,6 +247,8 @@ function FormModal({ form, onClose }: { form?: FeedbackForm; onClose: () => void
 
 function FeedbackBank() {
   const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const [question, setQuestion] = useState('')
   const [category, setCategory] = useState('Content')
   const [type, setType] = useState<FeedbackQuestionType>('likert')
@@ -289,9 +293,11 @@ function FeedbackBank() {
             </td>
             <td className="px-4 py-3 text-zinc-600">{typeLabel(q.type)}</td>
             <td className="px-4 py-3 text-right">
-              <Button size="sm" variant="ghost" aria-label="Delete" onClick={() => update((d) => ({ ...d, feedbackBank: d.feedbackBank.filter((x) => x.id !== q.id) }), { action: 'Deleted feedback bank question', target: q.question })}>
-                <Trash2 className="size-3.5" />
-              </Button>
+              {allowDelete && (
+                <Button size="sm" variant="ghost" aria-label="Delete" onClick={() => update((d) => ({ ...d, feedbackBank: d.feedbackBank.filter((x) => x.id !== q.id) }), { action: 'Deleted feedback bank question', target: q.question })}>
+                  <Trash2 className="size-3.5" />
+                </Button>
+              )}
             </td>
           </tr>
         ))}
@@ -872,6 +878,8 @@ export function AdminAssessments() {
   const { kind: kindParam = 'pre' } = useParams()
   const kind: AssessmentKind = kindParam === 'post' ? 'POST' : 'PRE'
   const { data, update } = useAdmin()
+  const scope = useScope()
+  const allowDelete = canDelete(data, scope.role)
   const { toast } = useFeedback()
   const [tab, setTab] = useState<'list' | 'bank'>('list')
   // "?new=1" (from "+ Create new" in the schedule form) opens the new-assessment editor straight away.
@@ -990,9 +998,11 @@ export function AdminAssessments() {
                   <Button size="sm" variant="ghost" onClick={() => setBankEditing(q)} aria-label="Edit">
                     <Pencil className="size-3.5" />
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => update((d) => ({ ...d, questionBank: d.questionBank.filter((x) => x.id !== q.id) }), { action: 'Deleted bank question', target: q.question })} aria-label="Delete">
-                    <Trash2 className="size-3.5" />
-                  </Button>
+                  {allowDelete && (
+                    <Button size="sm" variant="ghost" onClick={() => update((d) => ({ ...d, questionBank: d.questionBank.filter((x) => x.id !== q.id) }), { action: 'Deleted bank question', target: q.question })} aria-label="Delete">
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
                 </div>
               </td>
             </tr>
@@ -1032,9 +1042,11 @@ export function AdminAssessments() {
                   <Button size="sm" variant="ghost" onClick={() => clone(a)}>
                     <Copy className="size-3.5" /> Clone
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove(a)} aria-label="Delete">
-                    <Trash2 className="size-3.5" />
-                  </Button>
+                  {allowDelete && (
+                    <Button size="sm" variant="ghost" onClick={() => remove(a)} aria-label="Delete">
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
                 </div>
               </Card>
             )

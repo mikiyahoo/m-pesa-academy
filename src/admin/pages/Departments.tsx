@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, Building2, CalendarDays, GraduationCap, PauseCircle, PlayCircle, UserCheck, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, Award, Building2, CalendarDays, GraduationCap, PauseCircle, Pencil, PlayCircle, UserCheck, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useFeedback } from '../../components/Feedback'
@@ -10,6 +10,7 @@ import { combinedJourney } from '../journeys'
 import { isInternalEmail } from '../requests'
 import { useScope } from '../scope'
 import { participantProgress, uid, useAdmin } from '../store'
+import { UserModal } from './People'
 import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, StatCard, Table, trainingStatusTone } from '../ui'
 
 const NEW_DEPT = '__new__'
@@ -280,6 +281,7 @@ export function AdminDepartmentDetail() {
   const { confirm } = useFeedback()
   const scope = useScope()
   const [changing, setChanging] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   // Main admins only, like the Departments list.
   if (scope.role !== 'admin') return <Navigate to="/admin" replace />
@@ -376,7 +378,14 @@ export function AdminDepartmentDetail() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="space-y-6">
           <Card>
-            <h2 className="text-base font-bold text-zinc-900">Profile</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-zinc-900">Profile</h2>
+              {admin && (
+                <Button size="sm" onClick={() => setEditing(true)}>
+                  <Pencil className="size-3.5" /> Edit details
+                </Button>
+              )}
+            </div>
             {admin ? (
               <dl className="mt-4 divide-y divide-zinc-100 text-sm">
                 {profile.map(([k, v]) => (
@@ -474,6 +483,7 @@ export function AdminDepartmentDetail() {
         </div>
       </div>
       {changing && <AddDepartmentAdminModal departments={[...new Set(data.people.map((x) => x.department).filter((d): d is string => !!d && d !== 'Visitor'))].sort()} initialDepartment={name} onClose={() => setChanging(false)} />}
+      {editing && admin && <UserModal person={admin} onClose={() => setEditing(false)} />}
     </>
   )
 }
