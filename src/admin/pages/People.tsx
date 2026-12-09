@@ -13,7 +13,7 @@ import { useScope } from '../scope'
 import { OrganizationInput } from '../OrganizationInput'
 import { ALL_BADGES } from '../types'
 import { deriveGamification } from '../gamification'
-import { accessTypeOf, makeInviteToken } from '../temporary'
+import { accessTypeOf, acceptLink, makeInviteToken } from '../temporary'
 import { useAuth } from '../../store/Auth'
 import { Avatar, Badge, Button, Card, downloadCsv, Empty, Field, Input, Modal, PageHeader, SearchInput, Select, TabBar, Tabs, Textarea } from '../ui'
 import { isInRange } from '../reports/filters'
@@ -770,6 +770,7 @@ export function AdminUserView() {
               <ProfileRow icon={UserPlus} label="Created by" value={`${person.createdBy ?? person.invitedBy ?? 'System'}${person.createdAt ? ` (${shortDate(person.createdAt)})` : ''}`} />
               <ProfileRow icon={Mail} label="Invited by" value={person.invitedBy ? `${person.invitedBy}${person.invitedAt ? ` (${shortDate(person.invitedAt)})` : ''}` : 'Direct addition'} />
               <ProfileRow icon={CheckCircle2} label="Accepted at" value={shortDate(person.acceptedAt)} />
+              <ProfileRow icon={Key} label="Invite link" value={person.inviteToken ? (person.acceptedAt ? 'Used' : 'Pending') : 'Not sent'} />
               <ProfileRow icon={LogIn} label="Last sign-in" value={shortDate(person.lastSignInAt)} />
               {person.revokedAt && <ProfileRow icon={XCircle} label="Revoked at" value={shortDate(person.revokedAt)} />}
             </dl>
@@ -921,9 +922,13 @@ export function AdminUserView() {
   )
 }
 
+/** An invite that has been sent but not accepted yet: its link still works. */
+const hasPendingInvite = (p: Person) => !!p.inviteToken && !p.acceptedAt && p.status === 'Active'
+
 export function AdminUsers() {
   const { data, update } = useAdmin()
   const scope = useScope()
+  const { user } = useAuth()
   const { confirm, toast } = useFeedback()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
@@ -944,6 +949,44 @@ export function AdminUsers() {
   const tableRef = useRef<HTMLDivElement>(null)
   const paginationRef = useRef<HTMLDivElement>(null)
 
+  /** Invited but not signed in yet: the link we sent still works. */
+
+  const copyInviteLink = async (p: Person) => {
+    if (!p.inviteToken) return
+    setMenu(null)
+    try {
+      await navigator.clipboard.writeText(acceptLink(p.inviteToken))
+      toast('Invite link copied')
+    } catch {
+      toast('Copy failed', { tone: 'error' })
+    }
+  }
+
+  /** Make the link we already sent stop working, without touching the person's record. */
+  const rescindInvite = async (p: Person) => {
+    setMenu(null)
+    if (!(await confirm({
+      title: `Rescind ${p.name}'s invite link?`,
+      message: 'The link stops working immediately. Their record stays, so you can invite them again later.',
+      confirmLabel: 'Rescind link',
+      danger: true,
+    }))) return
+    const at = localISO()
+    update((d) => ({
+      ...d,
+      people: d.people.map((x) => x.id === p.id ? {
+        ...x,
+        inviteToken: undefined,
+        accessHistory: [...(x.accessHistory ?? []), { at, by: user.name, change: 'Invite link rescinded' }],
+      } : x),
+    }), {
+      action: 'Rescinded invite link',
+      target: p.name,
+      changes: [{ field: 'Invite link', from: 'Active', to: 'Rescinded' }],
+    })
+    toast('Invite link rescinded')
+  }
+
   const groupName = (p: Person) => p.groupIds.map((id) => data.groups.find((group) => group.id === id)?.name).filter(Boolean).join(', ')
   const filtered = useMemo(() => {
     const matches = (p: Person) => {
@@ -957,7 +1000,7 @@ export function AdminUsers() {
           return !!group && groups.has(group.name)
         })) &&
         (!roles.size || roles.has(p.role) || (roles.has('Requester') && !!p.isRequester)) &&
-        (!statuses.size || statuses.has(p.status)) &&
+        (!statuses.size || statuses.has(p.status) || (statuses.has('Invited') && hasPendingInvite(p))) &&
         (!accessTypes.size || accessTypes.has(accessType)) &&
         isInRange(p.createdAt, createdRange)
     }
@@ -1106,7 +1149,7 @@ export function AdminUsers() {
         description="Everyone who can take or deliver trainings."
         actions={
           <>
-            <Button onClick={() => downloadCsv('users.csv', ['Name', 'Email', 'Phone', 'Department', 'Designation', 'Organization', 'Location', 'Groups', 'Role', 'Status', 'Created By', 'Created At'], filtered.map((p) => [p.name, p.email, p.phone, p.department, p.designation ?? '', p.organization ?? '', p.region ?? '', groupName(p), p.role, p.status, p.createdBy ?? p.invitedBy ?? '', p.createdAt]))}>
+            <Button onClick={() => downloadCsv('users.csv', ['Name', 'Email', 'Phone', 'Department', 'Designation', 'Organization', 'Location', 'Groups', 'Role', 'Status', 'Invite', 'Created By', 'Created At'], filtered.map((p) => [p.name, p.email, p.phone, p.department, p.designation ?? '', p.organization ?? '', p.region ?? '', groupName(p), p.role, p.status, p.inviteToken ? (p.acceptedAt ? 'Accepted' : 'Pending') : '—', p.createdBy ?? p.invitedBy ?? '', p.createdAt]))}>
               <Download className="size-4" /> Export
             </Button>
             <Button onClick={() => setEditing('import')}>
@@ -1125,7 +1168,7 @@ export function AdminUsers() {
         <UserFilterMenu label="User Type" options={['Internal', 'External']} selected={userTypes} onChange={(value) => { setUserTypes(value); resetPage() }} />
         <UserFilterMenu label="Group" options={data.groups.map((group) => group.name)} selected={groups} onChange={(value) => { setGroups(value); resetPage() }} />
         <UserFilterMenu label="Role" options={['Admin', 'Trainer', 'Participant', 'Requester']} selected={roles} onChange={(value) => { setRoles(value); resetPage() }} />
-        <UserFilterMenu label="Status" options={['Active', 'Inactive']} selected={statuses} onChange={(value) => { setStatuses(value); resetPage() }} />
+        <UserFilterMenu label="Status" options={['Active', 'Inactive', 'Invited']} selected={statuses} onChange={(value) => { setStatuses(value); resetPage() }} />
         <UserFilterMenu label="Access" options={['Permanent', 'Temporary']} selected={accessTypes} onChange={(value) => { setAccessTypes(value); resetPage() }} />
         <DateRangePicker value={createdRange} onChange={(value) => { setCreatedRange(value); resetPage() }} emptyLabel="Created At" />
         {hasFilters && <Button size="sm" variant="ghost" onClick={clearFilters}><X className="size-3.5" /> Clear filters</Button>}
@@ -1160,8 +1203,8 @@ export function AdminUsers() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span className="flex items-center gap-1 text-xs text-zinc-700">
-                      <span className={cn('size-1.5 rounded-full', p.status === 'Active' ? 'bg-mpesa-500' : 'bg-zinc-400')} />
-                      {p.status}
+                      <span className={cn('size-1.5 rounded-full', hasPendingInvite(p) ? 'bg-amber-500' : p.status === 'Active' ? 'bg-mpesa-500' : 'bg-zinc-400')} />
+                      {hasPendingInvite(p) ? 'Invited' : p.status}
                     </span>
                   </div>
                 </div>
@@ -1170,6 +1213,7 @@ export function AdminUsers() {
                   {p.isRequester && <Badge tone="amber">REQUESTER</Badge>}
                   {p.canApprove && <Badge tone="green">MANAGES REQUESTS</Badge>}
                   {!isInternalEmail(p.email) && <Badge>TEMPORARY</Badge>}
+                  {hasPendingInvite(p) && <Badge tone="amber">INVITED</Badge>}
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs text-zinc-600 pt-2 border-t border-zinc-100">
                   <span className="truncate">Department: {p.department || '—'}</span>
@@ -1178,12 +1222,19 @@ export function AdminUsers() {
                   <span className="truncate">Location: {p.region || '—'}</span>
                   <span className="truncate">Created: {shortDate(p.createdAt)}</span>
                   <span className="truncate">By: {p.createdBy ?? p.invitedBy ?? '—'}</span>
+                  {hasPendingInvite(p) && <span className="col-span-2 truncate text-amber-700">Invite: {p.invitedAt ? shortDate(p.invitedAt) : '—'}{p.invitedBy ? ` by ${p.invitedBy}` : ''} · not signed in yet</span>}
                   <span className="col-span-2 truncate">Groups: {groupName(p) || '—'}</span>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1 border-t border-zinc-100">
                   <Button size="sm" variant="ghost" onClick={() => navigate(`/admin/users/${p.id}`)}><Eye className="size-3.5" /> View details</Button>
                   <Button size="sm" variant="ghost" onClick={() => { setEditing(p) }}>Edit</Button>
                   <Button size="sm" variant="ghost" onClick={() => toggleStatus(p)}>{p.status === 'Active' ? 'Deactivate' : 'Activate'}</Button>
+                  {hasPendingInvite(p) && (
+                    <>
+                      <Button size="sm" variant="ghost" onClick={() => void copyInviteLink(p)}>Copy invite link</Button>
+                      <Button size="sm" variant="ghost" onClick={() => void rescindInvite(p)}>Rescind invite link</Button>
+                    </>
+                  )}
                   {isInternalEmail(p.email) && (
                   <span title={requesterDisabledReason(p)}>
                     <Button size="sm" variant="ghost" disabled={!!requesterDisabledReason(p)} onClick={() => toggleRequester(p)}>{p.isRequester ? 'Remove requester' : 'Make requester'}</Button>
@@ -1221,6 +1272,11 @@ export function AdminUsers() {
                       <span className="min-w-0 leading-tight">
                         <span className="block truncate font-medium text-zinc-900">{p.name}</span>
                         <span className="block truncate text-xs text-zinc-500" title={p.email}>{p.email}</span>
+                        {hasPendingInvite(p) && (
+                          <span className="block truncate text-[11px] font-medium text-amber-700" title="Invite not signed in yet">
+                            Invited{p.invitedAt ? ` ${shortDate(p.invitedAt)}` : ''}{p.invitedBy ? ` by ${p.invitedBy}` : ''}
+                          </span>
+                        )}
                       </span>
                     </div>
                   </td>
@@ -1230,7 +1286,15 @@ export function AdminUsers() {
                   <td className="hidden px-1.5 py-3 text-sm text-zinc-600 sm:px-2 xl:table-cell"><span className="block truncate" title={p.region}>{p.region || '—'}</span></td>
                   <td className="px-1.5 py-3 text-sm text-zinc-600 sm:px-2"><span className="block truncate" title={groupName(p)}>{groupName(p) || '—'}</span></td>
                   <td className="px-1 py-3 sm:px-1"><Badge className="max-w-full truncate px-1.5" tone={p.role === 'Admin' ? 'red' : p.role === 'Trainer' ? 'blue' : 'zinc'}>{p.role.toUpperCase()}</Badge></td>
-                  <td className="px-1 py-3 sm:px-1"><Badge className="max-w-full truncate px-1.5" tone={p.status === 'Active' ? 'green' : 'zinc'}>{p.status.toUpperCase()}</Badge></td>
+                  <td className="px-1 py-3 sm:px-1">
+                    {hasPendingInvite(p) ? (
+                      <span title={`Invited${p.invitedAt ? ` ${shortDate(p.invitedAt)}` : ''} · not signed in yet`}>
+                        <Badge tone="amber" className="max-w-full truncate px-1.5">INVITED</Badge>
+                      </span>
+                    ) : (
+                      <Badge className="max-w-full truncate px-1.5" tone={p.status === 'Active' ? 'green' : 'zinc'}>{p.status.toUpperCase()}</Badge>
+                    )}
+                  </td>
                   <td className="hidden px-0.5 py-3 text-sm text-zinc-600 xl:table-cell" title={shortDate(p.createdAt)}><span className="block truncate">{new Date(`${p.createdAt}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></td>
                   <td className="relative px-0 py-3 text-center">
                     <button onClick={() => setMenu(menu === p.id ? null : p.id)} className="rounded-full p-1 text-zinc-500 hover:bg-zinc-100" aria-label={`Actions for ${p.name}`}>
@@ -1281,6 +1345,16 @@ export function AdminUsers() {
                           <button onClick={() => toggleStatus(p)} className="w-full rounded-xl px-3 py-2 text-left text-zinc-700 hover:bg-zinc-100">
                             {p.status === 'Active' ? 'Deactivate' : 'Activate'}
                           </button>
+                          {hasPendingInvite(p) && (
+                            <>
+                              <button onClick={() => void copyInviteLink(p)} className="w-full rounded-xl px-3 py-2 text-left text-zinc-700 hover:bg-zinc-100">
+                                Copy invite link
+                              </button>
+                              <button onClick={() => void rescindInvite(p)} className="w-full rounded-xl px-3 py-2 text-left text-brand-700 hover:bg-brand-50">
+                                Rescind invite link
+                              </button>
+                            </>
+                          )}
                         </div>
                       </>
                     )}
