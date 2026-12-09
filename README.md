@@ -1,5 +1,9 @@
 # React + TypeScript + Vite
 
+## Documentation
+
+- [M-PESA Academy Lite — product documentation](public/docs/m-pesa-academy-lite.html) — a five-page interactive guide covering the feed, Community, Inbox, Profile and the P1/P2 priorities. Open the file directly, or `/docs/m-pesa-academy-lite.html` on the deployed site. It prints to five landscape pages.
+
 ## Microsoft Graph / Teams attendance
 
 For an explanation of Microsoft Graph, Entra app registration, permissions, Teams attendance report setup, and how to connect this repository to a Graph backend, see [docs/microsoft-graph-setup.md](docs/microsoft-graph-setup.md).

@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-PESA Academy Lite · Product documentation</title>
+<meta name="description" content="A five-page interactive guide to M-PESA Academy Lite: the feed, community, inbox, profile and the P1/P2 priorities.">
+<style>
+  :root{
+    --red:#d03c3b; --red-600:#b8302f; --red-700:#8f2322; --red-soft:#fbe9e9;
+    --green:#39b54a; --green-soft:#e9f7ec;
+    --ink:#18181b; --ink-2:#3f3f46; --muted:#71717a; --faint:#a1a1aa;
+    --line:#e4e4e7; --paper:#f5f6f8; --card:#ffffff;
+    --amber:#f59e0b; --sky:#0ea5e9; --violet:#7c3aed;
+    --radius:18px; --shadow:0 10px 30px rgba(24,24,27,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,"Inter",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  button{font:inherit}
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(208,60,59,.35);outline-offset:2px}
+  .skip{position:fixed;left:12px;top:-60px;z-index:100;background:var(--red);color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;transition:top .2s}
+  .skip:focus{top:10px}
+  .print-only{display:none}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:fixed;inset:0 0 auto 0;height:64px;z-index:50;display:flex;align-items:center;gap:16px;padding:0 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--red),#7c1817);color:#fff;font-weight:800;font-size:18px;line-height:1;box-shadow:0 6px 14px rgba(208,60,59,.32);flex:none}
+  .brand-text{min-width:0}
+  .brand-text strong{display:block;font-size:13.5px;letter-spacing:-.01em;white-space:nowrap;color:var(--ink)}
+  .brand-text small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .steps{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+  .steps::-webkit-scrollbar{display:none}
+  .steps button{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:7px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:.18s}
+  .steps button:hover{background:#f4f4f5;color:var(--ink)}
+  .steps button i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#eee;font-size:10.5px;font-style:normal}
+  .steps button[aria-current="page"]{background:var(--red-soft);color:var(--red-700)}
+  .steps button[aria-current="page"] i{background:var(--red);color:#fff}
+  .tools{display:flex;gap:6px;margin-left:4px}
+  .tools button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink-2);display:grid;place-items:center;transition:.18s}
+  .tools button:hover{border-color:#f3c9c9;color:var(--red-700);background:#fff7f7}
+  .tools svg{width:16px;height:16px;display:block}
+
+  /* ---------- deck ---------- */
+  .deck{position:fixed;inset:64px 0 58px 0;overflow:hidden}
+  .slide{position:absolute;inset:0;overflow:auto;display:none;scrollbar-gutter:stable}
+  .slide.active{display:block;animation:fade .25s ease}
+  .slide-inner{max-width:1180px;margin:0 auto;padding:26px 30px 42px}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:var(--red);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+  .eyebrow:before{content:"";width:22px;height:2px;background:var(--red);border-radius:2px}
+  h1{font-size:46px;line-height:1.02;letter-spacing:-.035em;margin:6px 0 12px}
+  h1 span{color:var(--faint)}
+  h2{font-size:31px;line-height:1.08;letter-spacing:-.025em;margin:4px 0 6px}
+  .slide h1:focus,.slide h2:focus{outline:none}
+  h3{font-size:14px;margin:0 0 8px;letter-spacing:-.01em}
+  h4{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .lead{font-size:15px;line-height:1.55;color:var(--ink-2);max-width:64ch;margin:0}
+  .muted{color:var(--muted)}
+  .small{font-size:11.5px;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow)}
+  .card.flat{box-shadow:none}
+  .row{display:flex;align-items:center;gap:12px}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .split{display:grid;grid-template-columns:1.06fr .94fr;gap:26px;align-items:start;margin-top:18px}
+  .stack{display:grid;gap:10px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+  .chip.red{background:var(--red-soft);color:var(--red-700);border-color:#f3c9c9}
+  .chip.green{background:var(--green-soft);color:#1b7a2f;border-color:#c9ebd1}
+
+  /* ---------- overview ---------- */
+  .hero{display:grid;grid-template-columns:1.24fr .76fr;gap:26px;align-items:start;margin-bottom:16px}
+  .glance{background:linear-gradient(160deg,#fff 30%,#fdf1f1)}
+  .glance .g-row{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .glance .g-row:first-of-type{padding-top:0}
+  .glance .g-row:last-child{border-bottom:0;padding-bottom:0}
+  .glance .g-ico{width:32px;height:32px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:15px;flex:none}
+  .glance b{display:block;font-size:12.5px}
+  .glance small{display:block;font-size:11px;color:var(--muted);margin-top:1px;line-height:1.4}
+  .tour{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:0 0 16px}
+  .tour button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px;cursor:pointer;transition:.18s}
+  .tour button:hover{transform:translateY(-2px);border-color:#f3c9c9;box-shadow:0 10px 22px rgba(208,60,59,.12)}
+  .tour .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red-soft);color:var(--red-700);font-size:11px;font-weight:800;margin-bottom:7px}
+  .tour b{display:block;font-size:12.5px}
+  .tour small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+  .role{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .role:last-child{border:0;padding-bottom:0}
+  .role .r-ico{width:30px;height:30px;border-radius:9px;background:#f4f4f5;display:grid;place-items:center;font-size:14px;flex:none}
+  .role b{display:block;font-size:12.5px}
+  .role small{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+  .callout{display:flex;gap:11px;background:#fdf7e8;border:1px solid #f5e3b3;border-radius:13px;padding:11px 13px;font-size:11.8px;line-height:1.5;color:#6f5410}
+  .callout b{color:#4a3908}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .tab{border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer;transition:.16s}
+  .tab:hover{border-color:#d4d4d8}
+  .tab[aria-selected="true"]{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 12px rgba(208,60,59,.25)}
+  .tabpanel{display:none}
+  .tabpanel.active{display:block;animation:fade .18s ease}
+  ul.bullets{margin:2px 0 0;padding:0;list-style:none;display:grid;gap:7px}
+  ul.bullets li{position:relative;padding-left:17px;font-size:12.8px;line-height:1.48;color:var(--ink-2)}
+  ul.bullets li:before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+  ul.bullets li b{color:var(--ink);font-weight:700}
+  .kbd{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid var(--line);background:#fff;font-size:10.5px;font-weight:700;color:var(--ink-2)}
+  .mini{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fff}
+  .mini h4{margin-bottom:7px}
+  .cp{display:flex;align-items:center;gap:8px;font-size:11px;margin-top:6px}
+  .cp span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cp .bar{width:76px;height:6px;border-radius:99px;background:#f4f4f5;overflow:hidden;flex:none}
+  .cp .bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+  .cp b{width:30px;text-align:right;font-size:10px;color:var(--muted);font-weight:700}
+  .sp-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .sp-row:last-child{border:0;padding-bottom:0}
+  .sp-ico{width:26px;height:26px;border-radius:8px;background:#f4f4f5;display:grid;place-items:center;font-size:12px;flex:none}
+  .sp-row b{display:block;font-size:11px}
+  .sp-row small{display:block;font-size:9.5px;color:var(--muted)}
+  .sp-row .go{margin-left:auto;color:var(--faint)}
+
+  /* ---------- phone mockups ---------- */
+  .phone{width:286px;margin:0 auto;background:#0b0b0d;border-radius:32px;border:8px solid #111;box-shadow:0 22px 46px rgba(0,0,0,.26);position:relative;overflow:hidden}
+  .notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:84px;height:16px;background:#111;border-radius:0 0 11px 11px;z-index:3}
+  .pscreen{min-height:498px;display:flex;flex-direction:column;font-size:11px;background:#fff;color:var(--ink);overflow:hidden}
+  .pscreen.dark{background:#09090b;color:#fff}
+  .p-top{display:flex;align-items:center;gap:10px;padding:25px 11px 7px;font-size:10px;font-weight:700}
+  .p-top .live{font-size:9.5px;letter-spacing:.06em;color:#fff;display:flex;align-items:center;gap:4px}
+  .p-top .live:before{content:"";width:6px;height:6px;border-radius:50%;background:#f43f5e;box-shadow:0 0 0 3px rgba(244,63,94,.25)}
+  .ptabs{display:flex;gap:10px;margin:0 auto;font-size:10.5px}
+  .ptabs b{opacity:1}.ptabs i{font-style:normal;opacity:.55}
+  .p-video{flex:1;position:relative;background:linear-gradient(155deg,#8f2322 0%,#4c1d1d 45%,#0b0b0d 100%);display:flex;align-items:flex-end;padding:12px;border-radius:14px;margin:3px 8px 8px}
+  .p-video .play{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:16px;color:#fff}
+  .p-caption{font-size:11.5px;line-height:1.35;font-weight:600;max-width:180px;position:relative;z-index:2}
+  .p-caption small{display:block;font-weight:500;font-size:9px;color:#d4d4d8;margin-top:3px}
+  .p-rail{position:absolute;right:9px;top:34%;display:grid;gap:11px;justify-items:center;text-align:center;z-index:2}
+  .p-rail span{display:grid;justify-items:center;gap:1px;font-size:14px}
+  .p-rail em{font-style:normal;font-size:8px;color:#e4e4e7}
+  .p-tabbar{margin-top:auto;display:flex;justify-content:space-around;align-items:center;padding:9px 6px 12px;border-top:1px solid rgba(255,255,255,.09);font-size:14px}
+  .p-tabbar.light{border-top:1px solid var(--line);background:#fff;color:var(--ink)}
+  .p-tabbar .mid{width:32px;height:28px;border-radius:9px;background:var(--red);display:grid;place-items:center;color:#fff;font-size:11px}
+  .pscreen.dark .p-tabbar{color:#fff}
+
+  .p-head{display:flex;align-items:center;justify-content:space-between;padding:24px 12px 8px;font-size:16px;font-weight:800;letter-spacing:-.02em}
+  .p-icons{font-size:12px;color:#52525b;letter-spacing:3px}
+  .p-stories{display:flex;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line);overflow:hidden}
+  .p-story{display:grid;place-items:center;gap:3px;flex:none;font-size:8.5px;color:var(--muted)}
+  .p-story .ring{width:38px;height:38px;border-radius:50%;padding:2px;background:linear-gradient(135deg,var(--red),var(--amber))}
+  .p-story .ring>span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fff;font-size:14px}
+  .p-post{padding:9px 10px}
+  .p-row{display:flex;align-items:center;gap:7px}
+  .p-avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-size:10px;font-weight:800;flex:none}
+  .p-avatar.green{background:#1b7a2f}.p-avatar.blue{background:#2563eb}.p-avatar.violet{background:var(--violet)}.p-avatar.amber{background:var(--amber);color:#3f2c00}
+  .p-post b{font-size:10px}
+  .tick{display:inline-grid;place-items:center;width:10px;height:10px;border-radius:50%;background:var(--red);color:#fff;font-size:6px;font-style:normal;vertical-align:1px}
+  .p-post small{display:block;font-size:8.5px;color:var(--muted)}
+  .p-post p{margin:6px 0 0;font-size:9.6px;line-height:1.4}
+  .p-badge{display:flex;align-items:center;gap:6px;margin-top:6px;border:1px solid #f5d9a8;background:#fffbeb;border-radius:9px;padding:5px 6px;font-size:8.2px;font-weight:700;color:#7a5a12}
+  .p-meta{font-size:8.4px;color:var(--muted);margin-top:5px}
+  .p-actions{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding-top:5px;font-size:8.6px;font-weight:600;color:#52525b}
+  .p-search{margin:3px 10px 6px;border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:9px;color:var(--faint);background:#fafafa}
+  .p-filters{display:flex;gap:8px;padding:0 11px 6px;font-size:8.6px;color:var(--muted)}
+  .p-filters b{color:var(--red)}
+  .chat{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid #f4f4f5}
+  .chat-main{min-width:0;flex:1}
+  .chat-main b{display:block;font-size:9.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-main small{display:block;font-size:8.2px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-side{display:grid;justify-items:end;gap:3px;flex:none}
+  .chat-side small{font-size:7.6px;color:var(--faint)}
+  .chat-side em{font-style:normal;display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:var(--red);color:#fff;font-size:7.6px;font-weight:800}
+  .p-cover{height:64px;background:linear-gradient(120deg,var(--red),#6e1717);position:relative}
+  .p-cover .p-qr{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);border-radius:7px;padding:2px 5px;font-size:8px}
+  .p-cover .p-gear{position:absolute;right:8px;top:8px;background:rgba(255,255,255,.92);border-radius:7px;padding:2px 5px;font-size:8px}
+  .p-avatar.big{width:46px;height:46px;font-size:15px;margin:-22px 0 0 12px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+  .p-name{padding:4px 12px 0;font-size:12px;font-weight:800}
+  .p-name small{display:inline-block;margin-top:3px;background:#f4f4f5;border-radius:999px;padding:2px 7px;font-size:8px;font-weight:600;color:#52525b}
+  .p-stats{display:flex;gap:14px;padding:8px 12px 6px;font-size:8px;color:var(--muted)}
+  .p-stats b{display:block;font-size:11px;color:var(--ink)}
+  .p-tabs{display:flex;gap:9px;padding:5px 12px;border-bottom:1px solid var(--line);font-size:8.4px;color:var(--muted)}
+  .p-tabs b{color:var(--red)}
+  .course-row{display:flex;align-items:center;gap:7px;padding:7px 11px}
+  .course-row .thumb{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#f59e0b,#9a3412);flex:none}
+  .course-row b{display:block;font-size:9px}
+  .course-row small{display:block;font-size:7.8px;color:var(--muted)}
+
+  /* ---------- priority matrix ---------- */
+  .prio-card{margin-top:14px}
+  .filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+  .filterbar .fchip{border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:800;cursor:pointer}
+  .filterbar .fchip.active{background:var(--ink);border-color:var(--ink);color:#fff}
+  .filterbar input{min-width:160px;flex:1;max-width:260px;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:11px;outline:none;background:#fff}
+  .filterbar input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(208,60,59,.12)}
+  .filterbar .count{margin-left:auto;font-size:10.5px;color:var(--muted);font-weight:700}
+  .prio-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  .prio-col>h4{margin-bottom:6px}
+  .prio{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:5px;cursor:pointer;transition:.15s}
+  .prio:hover{border-color:#f3c9c9;background:#fffafa}
+  .prio[hidden]{display:none}
+  .prio .p-badge2{font-size:8.5px;font-weight:900;letter-spacing:.04em;padding:2px 5px;border-radius:6px;flex:none}
+  .prio .p1{background:#fbe9e9;color:var(--red-700)}
+  .prio .p2{background:#eef2ff;color:#4338ca}
+  .prio .t{min-width:0;flex:1}
+  .prio .t b{display:block;font-size:10.6px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prio .t small{display:block;font-size:8.8px;color:var(--muted)}
+  .prio .go{color:var(--faint);font-size:13px;flex:none}
+  .legend{display:flex;gap:12px;align-items:center;font-size:10px;color:var(--muted);margin-top:4px}
+  .legend b{color:var(--ink)}
+
+  /* ---------- bottom bar ---------- */
+  .bottombar{position:fixed;inset:auto 0 0 0;height:58px;z-index:50;display:flex;align-items:center;gap:12px;padding:0 18px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .progress{position:fixed;left:0;bottom:58px;height:3px;background:var(--red);width:20%;z-index:51;transition:width .3s}
+  .bottombar button{height:36px;min-width:36px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:700;padding:0 11px;display:grid;place-items:center}
+  .bottombar button:hover{border-color:#f3c9c9;color:var(--red-700)}
+  .bottombar button:disabled{opacity:.4;cursor:default}
+  .dots{display:flex;gap:6px;margin:0 auto}
+  .bottombar .dot{width:9px;height:9px;min-width:9px;border-radius:50%;background:#d4d4d8;border:0;padding:0;cursor:pointer;transition:.2s;flex:none}
+  .bottombar .dot.on{background:var(--red);width:24px;min-width:24px;border-radius:99px}
+  .counter{font-size:11.5px;font-weight:800;color:var(--ink-2);min-width:44px;text-align:center}
+  .hint{font-size:10.5px;color:var(--faint);margin-left:4px}
+  .hint kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;background:#fff;font-size:9.5px}
+
+  /* ---------- present mode ---------- */
+  body.present .topbar,body.present .bottombar,body.present .progress{display:none}
+  body.present .deck{inset:0}
+  body.present .slide-inner{max-width:1320px}
+
+  @media (max-width:1000px){
+    .hero,.split{grid-template-columns:1fr}
+    .tour{grid-template-columns:repeat(2,1fr)}
+    .grid-3{grid-template-columns:1fr 1fr}
+    .prio-grid{grid-template-columns:1fr}
+    .steps button i{display:none}
+    .steps button{padding:7px 9px}
+    .brand span{display:none}
+  }
+  @media (max-width:720px){
+    .slide-inner{padding:18px 14px 40px}
+    h1{font-size:32px}h2{font-size:25px}
+    .tour{grid-template-columns:1fr 1fr}
+    .grid-3,.grid-2{grid-template-columns:1fr}
+    .phone{width:260px}
+    .steps{display:none}
+    .hint{display:none}
+    .bottombar{gap:6px;padding:0 10px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+
+  /* ---------- print: one page per section ---------- */
+  @media print{
+    @page{size:A4 landscape;margin:9mm}
+    html,body{background:#fff;height:auto}
+    .topbar,.bottombar,.progress,.skip,.tabs,.filterbar{display:none!important}
+    .deck{position:static;inset:auto;overflow:visible;zoom:.75}
+    .slide{position:static;display:block!important;overflow:visible;break-after:page;page-break-after:always;animation:none!important;opacity:1!important}
+    .hero{grid-template-columns:1.24fr .76fr!important}
+    .split{grid-template-columns:1.06fr .94fr!important}
+    .tour{grid-template-columns:repeat(5,1fr)!important}
+    .grid-3{grid-template-columns:repeat(3,1fr)!important}
+    .prio-grid{grid-template-columns:1fr 1fr!important}
+    .tabpanel{animation:none!important;opacity:1!important}
+    .slide:last-child{break-after:auto;page-break-after:auto}
+    .slide-inner{max-width:none;padding:0}
+    #s5 .slide-inner{zoom:.72}
+    .phone{width:240px}
+    .pscreen{min-height:420px}
+    .card{box-shadow:none}
+    .tabpanel{display:block!important}
+    .tabpanel[data-panel]:not(.active){display:none!important}
+    .prio[hidden]{display:none!important}
+    .print-only{display:block}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">M</span>
+    <div class="brand-text">
+      <strong>M-PESA Academy <span style="color:var(--green)">Lite</span></strong>
+      <small>Product documentation · 5 pages · v1.0</small>
+    </div>
+  </div>
+  <nav class="steps" aria-label="Sections">
+    <button type="button" data-goto="1" aria-current="page"><i>1</i> Overview</button>
+    <button type="button" data-goto="2"><i>2</i> Learn</button>
+    <button type="button" data-goto="3"><i>3</i> Community</button>
+    <button type="button" data-goto="4"><i>4</i> Inbox</button>
+    <button type="button" data-goto="5"><i>5</i> Profile &amp; priorities</button>
+  </nav>
+  <div class="tools">
+    <button type="button" id="presentBtn" title="Presentation mode (F)" aria-label="Presentation mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
+    <button type="button" id="printBtn" title="Print or save as PDF (P)" aria-label="Print">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="deck" id="main">
+
+  <!-- ============================== 1 · OVERVIEW ============================== -->
+  <section class="slide active" id="s1" data-title="Overview">
+    <div class="slide-inner">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">Product documentation · M-PESA Academy Lite</p>
+          <h1>Learn M-PESA<br><span>in a scroll.</span></h1>
+          <p class="lead">A phone-first way to learn M-PESA, built around the apps people already use every day: a short-video feed, a community, and chat. Two minutes at a time, then a certificate.</p>
+          <div class="chips">
+            <span class="chip red">Phone-first</span>
+            <span class="chip green">Demo in the browser</span>
+            <span class="chip">5-page interactive guide</span>
+            <span class="chip">P1 / P2 priorities included</span>
+          </div>
+        </div>
+        <aside class="card glance" aria-label="At a glance">
+          <div class="g-row"><span class="g-ico">🎯</span><span><b>Who it is for</b><small>Agents, merchants, call-centre and frontline staff — on their own phones.</small></span></div>
+          <div class="g-row"><span class="g-ico">🔁</span><span><b>The loop</b><small>Watch a short post → react → ask a trainer → finish the course → certificate.</small></span></div>
+          <div class="g-row"><span class="g-ico">🧭</span><span><b>Five tabs</b><small>Home feed, Community, the middle Learn button, Inbox and Profile.</small></span></div>
+          <div class="g-row"><span class="g-ico">🧪</span><span><b>Demo data</b><small>Everything runs in your browser; reset it from Profile → Settings.</small></span></div>
+        </aside>
+      </div>
+
+      <div class="tour" aria-label="The five pages">
+        <button type="button" data-jump="1"><span class="n">1</span><b>Overview</b><small>Product, roles, build</small></button>
+        <button type="button" data-jump="2"><span class="n">2</span><b>Learn</b><small>Feed, posts, XP</small></button>
+        <button type="button" data-jump="3"><span class="n">3</span><b>Community</b><small>Posts, stories, spaces</small></button>
+        <button type="button" data-jump="4"><span class="n">4</span><b>Inbox</b><small>Chats and trainer replies</small></button>
+        <button type="button" data-jump="5"><span class="n">5</span><b>Profile &amp; priorities</b><small>Progress, trainers, P1/P2</small></button>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Roles</h3>
+          <div class="role"><span class="r-ico">🎓</span><span><b>Learner</b><small>Watches the feed, joins community spaces, chats with trainers, earns certificates.</small></span></div>
+          <div class="role"><span class="r-ico">🧑‍🏫</span><span><b>Trainer</b><small>Posts and courses, office hours, FAQ, live sessions; answers learners in chat.</small></span></div>
+          <div class="role"><span class="r-ico">🏛️</span><span><b>Academy team</b><small>Publishes official updates, celebrates wins, moderates spaces and keeps content current.</small></span></div>
+        </div>
+        <div class="card">
+          <h3>What is inside</h3>
+          <ul class="bullets">
+            <li><b>Learn</b> — short video, swipeable slides, one-tap quizzes, tips.</li>
+            <li><b>Community</b> — official posts, stories, reactions, class spaces.</li>
+            <li><b>Inbox</b> — trainers, class groups and the announcements channel.</li>
+            <li><b>Profile</b> — XP, streak, courses, saved posts, certificates.</li>
+            <li><b>Trainers</b> — availability, FAQ, reviews, call or chat.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Under the hood</h3>
+          <ul class="bullets">
+            <li><b>React 19 + Vite + Tailwind</b>, no backend in the demo.</li>
+            <li><b>localStorage</b> key <code>academy-lite:v1</code> keeps likes, progress, chats and XP.</li>
+            <li><b>Shared media</b> from the main app's <code>public/</code> folder.</li>
+            <li><b>Runs</b> at <code>/academy-lite/</code> when deployed, port 5180 in dev.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:14px">
+        <span>💡</span>
+        <span><b>How to read this:</b> use <span class="kbd">←</span> <span class="kbd">→</span> or the bar at the bottom to move between the five pages. Tabs inside each page switch detail; the last page filters the <b>P1 / P2</b> list and jumps to any page. <span class="kbd">F</span> for full screen, <span class="kbd">P</span> to print or save as PDF.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 2 · LEARN ============================== -->
+  <section class="slide" id="s2" data-title="Learn">
+    <div class="slide-inner">
+      <p class="eyebrow">Page 2 · Learn</p>
+      <h2>Scroll. Learn. Repeat.</h2>
+      <p class="lead">The Home tab is a vertical feed of short posts. Two tabs shape it: <b>My learning</b> follows your courses in order, <b>For you</b> mixes everything. Swipe up, react, ask — the middle button always picks up where you stopped.</p>
+
+      <div class="split">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Learn detail">
+            <button class="tab" type="button" data-tab="feed" role="tab" aria-selected="true">Feed &amp; tabs</button>
+            <button class="tab" type="button" data-tab="types" role="tab" aria-selected="false">Post types</button>
+            <button class="tab" type="button" data-tab="actions" role="tab" aria-selected="false">Actions &amp; progress</button>
+            <button class="tab" type="button" data-tab="search" role="tab" aria-selected="false">Search &amp; LIVE</button>
+          </div>
+          <div class="tabpanel active" data-panel="feed">
+            <ul class="bullets">
+              <li><b>My learning</b> — your enrolled courses in order, each ending with a finish card and certificate.</li>
+              <li><b>For you</b> — every course mixed together, so a new topic can surprise you between lessons.</li>
+              <li><b>Swipe up</b> through posts; the next unseen post is always one swipe away.</li>
+              <li><b>The middle Learn button</b> resumes the first post you have not seen and switches to My learning.</li>
+              <li><b>Progress is honest</b> — a post counts only after it has been watched, swiped through or answered.</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="types">
+            <ul class="bullets">
+              <li><b>Video</b> — autoplays muted; tap to unmute or pause; double-tap anywhere to like it.</li>
+              <li><b>Slides</b> — three swipeable cards with one idea each, made for a phone screen.</li>
+              <li><b>Quiz</b> — one tap; the right answer is shown immediately with a short explanation.</li>
+              <li><b>Tip</b> — a single bold card worth saving, such as “Never share your PIN”.</li>
+              <li>Every post carries a caption and #tags used by search and discovery.</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="actions">
+            <ul class="bullets">
+              <li><b>Follow the trainer</b> from the rail to see their new posts first.</li>
+              <li><b>Like, comment, save, share</b> — comments include the trainer's reply; shares go straight into a chat.</li>
+              <li><b>XP</b>: +2 for a post seen, +10 for a correct quiz answer; the daily streak grows with any learning.</li>
+              <li><b>Counts are seeded</b> so the feed feels alive; your own likes, saves and comments are added on top.</li>
+              <li>Saved posts and activity are collected under Profile.</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="search">
+            <ul class="bullets">
+              <li><b>Search</b> across course titles, captions and #tags, with courses first and matching posts below.</li>
+              <li><b>Course sheet</b> — blurb, trainer, number of posts, learners, progress and the full playlist.</li>
+              <li><b>Enrol in one tap</b>; unfinished courses stay in My learning until the certificate.</li>
+              <li><b>LIVE</b> — upcoming and live sessions with host, time and a “Remind me” toggle (plus a live-now room).</li>
+              <li>Shared links open the exact post (<code>?post=</code>) in the feed.</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <h4>Your courses</h4>
+            <div class="cp"><span>M-PESA Basics</span><span class="bar"><i style="width:57%"></i></span><b>4/7</b></div>
+            <div class="cp"><span>Spot the Scam</span><span class="bar"><i style="width:100%"></i></span><b>5/5</b></div>
+            <div class="cp"><span>Fayda ID in 5 Minutes</span><span class="bar"><i style="width:20%"></i></span><b>1/5</b></div>
+            <p class="small muted" style="margin:8px 0 0">A course is complete when every post is seen — then the certificate appears on Profile.</p>
+          </div>
+        </div>
+        <div>
+          <div class="phone" aria-hidden="true">
+            <div class="notch"></div>
+            <div class="pscreen dark">
+              <div class="p-top"><span class="live">LIVE</span><span class="ptabs"><b>For you</b><i>My learning</i></span><span>⌕</span></div>
+              <div class="p-video">
+                <span class="play">▶</span>
+                <div class="p-rail">
+                  <span>👤<em>Follow</em></span><span>❤️<em>1.2k</em></span><span>💬<em>86</em></span><span>🔖<em>204</em></span><span>↗<em>Share</em></span>
+                </div>
+                <div class="p-caption">Send money in 10 seconds 💸<small>M-PESA Basics · post 1 of 7</small></div>
+              </div>
+              <div class="p-tabbar"><span>🏠</span><span>👥</span><span class="mid">▶</span><span>💬</span><span>👤</span></div>
+            </div>
+          </div>
+          <div class="callout" style="margin-top:12px">
+            <span>🧠</span>
+            <span><b>Why it works:</b> one idea per post, one decision per screen, and a visible next step. The middle button removes the “what now?” moment.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 3 · COMMUNITY ============================== -->
+  <section class="slide" id="s3" data-title="Community">
+    <div class="slide-inner">
+      <p class="eyebrow">Page 3 · Community</p>
+      <h2>A community that claps for you</h2>
+      <p class="lead">Updates from the Academy team and trainers, celebration posts with achievement badges, and class <b>Spaces</b> where a cohort can ask, share and win together.</p>
+
+      <div class="split">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Community detail">
+            <button class="tab" type="button" data-tab="feed" role="tab" aria-selected="true">Feed &amp; stories</button>
+            <button class="tab" type="button" data-tab="spaces" role="tab" aria-selected="false">Spaces &amp; channels</button>
+            <button class="tab" type="button" data-tab="works" role="tab" aria-selected="false">How it works</button>
+          </div>
+          <div class="tabpanel active" data-panel="feed">
+            <ul class="bullets">
+              <li><b>Stories</b> across the top: quick highlights from the Academy team, tap to open a full-screen viewer with progress bars.</li>
+              <li><b>Official posts</b> carry the verified tick; trainers and the Academy team publish, learners react.</li>
+              <li><b>Celebrate</b> — certificates, streaks and “who’s next” call-outs with a badge on the post.</li>
+              <li><b>React, comment, share</b>; comments are added locally, shares show a confirmation.</li>
+              <li><b>Trust signal</b> — an official badge on every post from the Academy or a trainer.</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="spaces">
+            <ul class="bullets">
+              <li><b>M-PESA Academy</b> (12,840 members) — announcements, start-here, events-and-live, ask-a-question, general-chat, wins, tips-and-guides, live-recordings.</li>
+              <li><b>Spot the Scam · Batch 12</b> (46) — fraud-alerts, ask-mariamawit, class-chat.</li>
+              <li><b>Merchants Hub</b> (318) — merchant-news, ask-selamawit, shop-owners-chat.</li>
+              <li><b>Channels</b> open in the same chat screen as Inbox; question channels are answered by the named trainer.</li>
+              <li><b>Unread badges</b> per space and per channel; search the channel list as it grows.</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="works">
+            <ul class="bullets">
+              <li><b>Unread = messages after your last read</b>, so badges clear as soon as a channel is opened.</li>
+              <li><b>Class replies</b> — group chats can bring in classmates' replies, question channels route to the trainer.</li>
+              <li><b>Moderation</b> — reporting and post options are stubbed for the full release (P2).</li>
+              <li><b>Data lives with the demo</b> — reactions, comments and reads are stored in the browser.</li>
+            </ul>
+          </div>
+          <div class="mini">
+            <h4>Spaces at a glance</h4>
+            <div class="sp-row"><span class="sp-ico">🎓</span><span><b>M-PESA Academy</b><small>12,840 members · 8 channels</small></span><span class="go">›</span></div>
+            <div class="sp-row"><span class="sp-ico">🛡️</span><span><b>Spot the Scam · Batch 12</b><small>46 members · 3 channels</small></span><span class="go">›</span></div>
+            <div class="sp-row"><span class="sp-ico">🏪</span><span><b>Merchants Hub</b><small>318 members · 3 channels</small></span><span class="go">›</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="phone" aria-hidden="true">
+            <div class="notch"></div>
+            <div class="pscreen">
+              <div class="p-head"><b>Community</b><span class="p-icons">⌕ ⋯</span></div>
+              <div class="p-stories">
+                <div class="p-story"><span class="ring"><span>🎓</span></span>Academy</div>
+                <div class="p-story"><span class="ring"><span>🔥</span></span>Streak</div>
+                <div class="p-story"><span class="ring"><span>🛡️</span></span>Fraud</div>
+                <div class="p-story"><span class="ring"><span>🏪</span></span>Merchants</div>
+                <div class="p-story"><span class="ring"><span>💬</span></span>Wins</div>
+              </div>
+              <div class="p-post">
+                <div class="p-row"><span class="p-avatar">M</span><span><b>M-PESA Academy</b> <i class="tick">✔</i><small>35 min · 🌍</small></span></div>
+                <p>🎉 Congratulations to Selam for finishing “Spot the Scam” on her coffee break. Who’s next?</p>
+                <div class="p-badge">🎓 Certificate earned · Spot the Scam</div>
+                <div class="p-meta">👍 128 · 💬 14 comments · ↗ 3 shares</div>
+                <div class="p-actions"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div>
+              </div>
+              <div class="p-post" style="border-top:1px solid var(--line)">
+                <div class="p-row"><span class="p-avatar violet">MF</span><span><b>Mariamawit Fekadeselase</b> <i class="tick">✔</i><small>2 days · 🌍</small></span></div>
+                <p>Reminder: the fraud desk Q&amp;A is live tomorrow at 10:00. Bring your toughest questions 🎙️</p>
+                <div class="p-badge" style="background:#eef6ff;border-color:#cfe4fb;color:#0b4a7a">🎪 LIVE · Fraud desk Q&amp;A</div>
+                <div class="p-meta">👍 187 · 💬 19 comments · ↗ 31 shares</div>
+              </div>
+              <div class="p-post" style="border-top:1px solid var(--line)">
+                <div class="p-row"><span class="p-avatar">M</span><span><b>M-PESA Academy</b> <i class="tick">✔</i><small>Yesterday</small></span></div>
+                <p>🔥 Streak challenge: learn something every day this week and earn a bonus 50 XP.</p>
+                <div class="p-meta">👍 204 · 💬 27 comments</div>
+              </div>
+              <div class="p-tabbar light"><span>🏠</span><span style="color:var(--red)">👥</span><span class="mid">▶</span><span>💬</span><span>👤</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 4 · INBOX ============================== -->
+  <section class="slide" id="s4" data-title="Inbox">
+    <div class="slide-inner">
+      <p class="eyebrow">Page 4 · Inbox</p>
+      <h2>Your trainer, one message away</h2>
+      <p class="lead">Chats for trainers, class groups and the Academy announcements channel — with the patterns people expect from a messenger: unread badges, ticks, voice notes and shared posts.</p>
+
+      <div class="split">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Inbox detail">
+            <button class="tab" type="button" data-tab="list" role="tab" aria-selected="true">Chat list</button>
+            <button class="tab" type="button" data-tab="messages" role="tab" aria-selected="false">Messages</button>
+            <button class="tab" type="button" data-tab="replies" role="tab" aria-selected="false">Replies &amp; routing</button>
+          </div>
+          <div class="tabpanel active" data-panel="list">
+            <ul class="bullets">
+              <li><b>Pinned announcements</b> stay at the top; the Academy channel is the one place for updates.</li>
+              <li><b>Filters</b> — All, Unread, Trainers, Groups, Channels.</li>
+              <li><b>Search</b> conversations by name, and see the last message with delivery ticks.</li>
+              <li><b>Unread counts</b> per chat; muted chats are quiet but still listed.</li>
+              <li><b>Two unread badges</b> on the tab bar: Inbox chats and Community spaces.</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="messages">
+            <ul class="bullets">
+              <li><b>Text, emoji and voice notes</b> (demo voice message), plus shared posts from the feed.</li>
+              <li><b>Day separators</b> and timestamps; opening a chat marks it read and scrolls to the newest message.</li>
+              <li><b>Typing indicator</b> while a trainer or classmate replies.</li>
+              <li><b>Read state</b> — your messages get a tick (and double tick once read in the demo).</li>
+            </ul>
+          </div>
+          <div class="tabpanel" data-panel="replies">
+            <ul class="bullets">
+              <li><b>Trainer replies</b> are keyword-aware: PIN or OTP, fraud, Fayda, certificates, quizzes, thanks and greetings.</li>
+              <li><b>Question channels</b> (ask-a-question, ask-mariamawit, ask-selamawit) are answered by that trainer.</li>
+              <li><b>Class groups</b> bring in a classmate's reply, so the room feels alive.</li>
+              <li><b>From a trainer profile</b> you can start the chat with a question already typed — or ask them to call you back.</li>
+              <li><b>Availability</b> is shown from office hours; outside them the trainer promises a reply when back.</li>
+            </ul>
+          </div>
+          <div class="callout" style="margin-top:12px">
+            <span>💬</span>
+            <span><b>In the demo</b> a trainer answers in about a second with a keyword-aware reply. In production this becomes a real conversation — the layout and unread model stay the same.</span>
+          </div>
+        </div>
+        <div>
+          <div class="phone" aria-hidden="true">
+            <div class="notch"></div>
+            <div class="pscreen">
+              <div class="p-head"><b>Chats</b><span class="p-icons">✎</span></div>
+              <div class="p-search">⌕ Search</div>
+              <div class="p-filters"><b>All</b><span>Unread</span><span>Trainers</span><span>Groups</span></div>
+              <div class="chat"><span class="p-avatar">M</span><span class="chat-main"><b>M-PESA Academy 📢</b><small>🔴 LIVE tomorrow 10:00: Q&amp;A with the fraud desk</small></span><span class="chat-side"><small>08:42</small><em>3</em></span></div>
+              <div class="chat"><span class="p-avatar blue">DD</span><span class="chat-main"><b>Dereje Desta</b><small><span style="color:#0ea5e9">✓✓</span> Ask me anything here, any time.</small></span><span class="chat-side"><small>07:15</small></span></div>
+              <div class="chat"><span class="p-avatar amber">12</span><span class="chat-main"><b>Spot the Scam · Batch 12</b><small>Yonas: Quiz 3 was tricky 😅</small></span><span class="chat-side"><small>Yest.</small><em>2</em></span></div>
+              <div class="chat"><span class="p-avatar violet">MF</span><span class="chat-main"><b>Mariamawit Fekadeselase</b><small>Your team did great on the fraud quiz 👏</small></span><span class="chat-side"><small>Mon</small></span></div>
+              <div class="chat"><span class="p-avatar green">BT</span><span class="chat-main"><b>Bole Shop Team</b><small>Liya: Shift swap on Saturday anyone?</small></span><span class="chat-side"><small>Sun</small></span></div>
+              <div class="chat"><span class="p-avatar green">HT</span><span class="chat-main"><b>Hana Tesfaye</b><small>Try the 3-second rule today and tell me how it went 😊</small></span><span class="chat-side"><small>Tue</small></span></div>
+              <div class="chat"><span class="p-avatar blue">BB</span><span class="chat-main"><b>Bereket Belay</b><small>Selam! Any Fayda questions, I’m here 🆔</small></span><span class="chat-side"><small>Mon</small></span></div>
+              <div class="chat"><span class="p-avatar amber">SB</span><span class="chat-main"><b>Selamawit Bekele</b><small>Merchants: ask me about Till and Paybill 🏪</small></span><span class="chat-side"><small>Sun</small></span></div>
+              <div class="p-tabbar light"><span>🏠</span><span>👥</span><span class="mid">▶</span><span style="color:var(--red)">💬</span><span>👤</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 5 · PROFILE & PRIORITIES ============================== -->
+  <section class="slide" id="s5" data-title="Profile and priorities">
+    <div class="slide-inner">
+      <p class="eyebrow">Page 5 · Profile, trainers &amp; priorities</p>
+      <div class="between" style="align-items:flex-end;gap:20px">
+        <div>
+          <h2>Progress you can show</h2>
+          <p class="lead">Profile brings the learning together, trainer profiles close the loop, and the P1/P2 list keeps the roadmap honest.</p>
+        </div>
+        <div class="legend"><span><b>P1</b> in the demo</span><span><b>P2</b> next</span></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px">
+        <div class="card flat">
+          <h3>Profile</h3>
+          <ul class="bullets">
+            <li><b>Cover, QR and settings</b> — share your profile, switch notifications or language, reset the demo, log out.</li>
+            <li><b>Status bubble</b> — say what you are learning; badges sit beside it.</li>
+            <li><b>XP, level and streak</b> with the countdown to the next level.</li>
+            <li><b>Tabs</b> — Courses, Activity, Saved, Certificates; each course shows its progress ring.</li>
+            <li><b>Certificates</b> appear as soon as every post in a course is done.</li>
+          </ul>
+        </div>
+        <div class="card flat">
+          <h3>Trainers</h3>
+          <ul class="bullets">
+            <li><b>Availability</b> — office hours and days, with a friendly “back soon” note outside them.</li>
+            <li><b>Six ways to reach</b> — live chat, phone call, WhatsApp, Telegram, email, or “call me back”.</li>
+            <li><b>FAQ</b> — common questions start a chat with the question pre-filled.</li>
+            <li><b>Reviews</b> — read classmates' reviews and leave your own star rating; follow the trainer.</li>
+            <li><b>Live sessions</b> — see who is hosting next and set a reminder.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card prio-card" aria-labelledby="prioTitle">
+        <div class="between" style="margin-bottom:8px;align-items:flex-end">
+          <div>
+            <h3 id="prioTitle" style="margin-bottom:2px">Priorities: P1 and P2</h3>
+            <p class="small muted" style="margin:0">Every module is represented. <b>P1</b> ships in the demo today; <b>P2</b> is the next layer. Click an item to jump to its page.</p>
+          </div>
+        </div>
+        <div class="filterbar" role="group" aria-label="Filter priorities">
+          <button type="button" class="fchip active" data-prio="all">All</button>
+          <button type="button" class="fchip" data-prio="P1">P1 · In the demo</button>
+          <button type="button" class="fchip" data-prio="P2">P2 · Next</button>
+          <input id="prioSearch" type="search" placeholder="Find a feature…" aria-label="Find a feature">
+          <span class="count" id="prioCount" aria-live="polite"></span>
+        </div>
+        <div class="prio-grid">
+          <div class="prio-col">
+            <h4>P1 · In the demo today</h4>
+            <button type="button" class="prio" data-p="P1" data-jump="1"><span class="p-badge2 p1">P1</span><span class="t"><b>Phone sign-in with SMS code</b><small>Platform · auto-fill demo code</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="2"><span class="p-badge2 p1">P1</span><span class="t"><b>Vertical feed: My learning + For you</b><small>Learn · swipe, resume, finish card</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="2"><span class="p-badge2 p1">P1</span><span class="t"><b>Four post types</b><small>Learn · video, slides, quiz, tip</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="2"><span class="p-badge2 p1">P1</span><span class="t"><b>Like, comment, save, share, follow</b><small>Learn · visible on every post</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="2"><span class="p-badge2 p1">P1</span><span class="t"><b>Search + LIVE with reminders</b><small>Learn · courses, topics, #tags</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="5"><span class="p-badge2 p1">P1</span><span class="t"><b>XP, streak and course progress</b><small>Profile · level and countdown</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="5"><span class="p-badge2 p1">P1</span><span class="t"><b>Certificates on completion</b><small>Profile · finish every post</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="3"><span class="p-badge2 p1">P1</span><span class="t"><b>Community feed, stories, reactions</b><small>Community · official posts and wins</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="3"><span class="p-badge2 p1">P1</span><span class="t"><b>Spaces and channels for cohorts</b><small>Community · Academy, Batch 12, Merchants</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="4"><span class="p-badge2 p1">P1</span><span class="t"><b>Inbox: trainers, classes, announcements</b><small>Inbox · filters, unread, ticks</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="4"><span class="p-badge2 p1">P1</span><span class="t"><b>Trainer replies, voice notes, shared posts</b><small>Inbox · keyword-aware in the demo</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="4"><span class="p-badge2 p1">P1</span><span class="t"><b>Trainer profiles: hours, FAQ, reviews</b><small>Inbox · chat, call, callback</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P1" data-jump="5"><span class="p-badge2 p1">P1</span><span class="t"><b>Profile dashboard: saved, activity, certs</b><small>Profile · one place for your learning</small></span><span class="go">›</span></button>
+          </div>
+          <div class="prio-col">
+            <h4>P2 · Next</h4>
+            <button type="button" class="prio" data-p="P2" data-jump="1"><span class="p-badge2 p2">P2</span><span class="t"><b>Real accounts and backend sync</b><small>Platform · replace localStorage</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="4"><span class="p-badge2 p2">P2</span><span class="t"><b>Push notifications and reminders</b><small>Inbox / Platform · chat and live</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="3"><span class="p-badge2 p2">P2</span><span class="t"><b>Moderation and reporting</b><small>Community · post options are stubbed</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="3"><span class="p-badge2 p2">P2</span><span class="t"><b>Authoring from Lite</b><small>Community · Academy posts in-app</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="2"><span class="p-badge2 p2">P2</span><span class="t"><b>Offline and low-data downloads</b><small>Learn · keep a course on the phone</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="5"><span class="p-badge2 p2">P2</span><span class="t"><b>Multi-language UI</b><small>Platform · Amharic, Afaan Oromo</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="4"><span class="p-badge2 p2">P2</span><span class="t"><b>Voice recording and attachments</b><small>Inbox · send files, not just text</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="4"><span class="p-badge2 p2">P2</span><span class="t"><b>Learner DMs and group creation</b><small>Inbox · beyond class channels</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="5"><span class="p-badge2 p2">P2</span><span class="t"><b>Analytics and leaderboards</b><small>Platform · for the Academy team</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="5"><span class="p-badge2 p2">P2</span><span class="t"><b>Accessibility pass</b><small>Platform · text size, contrast, screen readers</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="2"><span class="p-badge2 p2">P2</span><span class="t"><b>Share cards and deep links</b><small>Learn · nicer links to a post or course</small></span><span class="go">›</span></button>
+            <button type="button" class="prio" data-p="P2" data-jump="3"><span class="p-badge2 p2">P2</span><span class="t"><b>Community events and RSVPs</b><small>Community · beyond live reminders</small></span><span class="go">›</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:12px">
+        <span>🧪</span>
+        <span><b>Demo notes:</b> reset from Profile → Settings; everything (likes, progress, chats, XP) lives in this browser. Media and avatars come from the main app's shared <code>public/</code> folder. This guide prints to five landscape pages.</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<footer class="bottombar">
+  <button type="button" id="prevBtn" aria-label="Previous page">←</button>
+  <div class="dots" role="tablist" aria-label="Pages">
+    <button type="button" class="dot on" data-goto="1" role="tab" aria-label="Page 1: Overview" aria-selected="true"></button>
+    <button type="button" class="dot" data-goto="2" role="tab" aria-label="Page 2: Learn" aria-selected="false"></button>
+    <button type="button" class="dot" data-goto="3" role="tab" aria-label="Page 3: Community" aria-selected="false"></button>
+    <button type="button" class="dot" data-goto="4" role="tab" aria-label="Page 4: Inbox" aria-selected="false"></button>
+    <button type="button" class="dot" data-goto="5" role="tab" aria-label="Page 5: Profile and priorities" aria-selected="false"></button>
+  </div>
+  <span class="counter" id="counter" aria-live="polite">1 / 5</span>
+  <span class="hint"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>F</kbd> full screen · <kbd>P</kbd> print</span>
+  <button type="button" id="nextBtn" aria-label="Next page">→</button>
+</footer>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var navButtons = Array.prototype.slice.call(document.querySelectorAll('[data-goto]'));
+  var dots = Array.prototype.slice.call(document.querySelectorAll('.dot'));
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var current = 0;
+
+  function pageLabel(n) { return slides[n] ? (slides[n].getAttribute('data-title') || ('Page ' + (n + 1))) : ''; }
+
+  function show(n, push) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    current = n;
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === n); });
+    navButtons.forEach(function (b) {
+      var on = Number(b.getAttribute('data-goto')) === n + 1;
+      if (b.classList.contains('dot')) {
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      } else {
+        b.setAttribute('aria-current', on ? 'page' : 'false');
+      }
+    });
+    if (counter) counter.textContent = (n + 1) + ' / ' + slides.length;
+    if (progress) progress.style.width = (((n + 1) / slides.length) * 100) + '%';
+    document.title = 'M-PESA Academy Lite · ' + pageLabel(n);
+    if (push !== false) {
+      var hash = '#page-' + (n + 1);
+      if (location.hash !== hash) history.replaceState(null, '', hash);
+    }
+    slides[n].scrollTop = 0;
+    var heading = slides[n].querySelector('h1,h2');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      try { heading.focus({ preventScroll: true }); } catch (e) { heading.focus(); }
+    }
+  }
+
+  navButtons.forEach(function (b) {
+    b.addEventListener('click', function () { show(Number(b.getAttribute('data-goto')) - 1); });
+  });
+  if (prevBtn) prevBtn.addEventListener('click', function () { show(current - 1); });
+  if (nextBtn) nextBtn.addEventListener('click', function () { show(current + 1); });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); togglePresent(); }
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.print(); }
+  });
+
+  /* tabs inside a page */
+  var tabGroups = Array.prototype.slice.call(document.querySelectorAll('.tabs'));
+  tabGroups.forEach(function (group) {
+    var buttons = Array.prototype.slice.call(group.querySelectorAll('[data-tab]'));
+    var scope = group.parentElement;
+    var panels = Array.prototype.slice.call(scope.querySelectorAll('[data-panel]'));
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        buttons.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panels.forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === btn.getAttribute('data-tab')); });
+      });
+    });
+  });
+
+  /* jump links */
+  Array.prototype.slice.call(document.querySelectorAll('[data-jump]')).forEach(function (b) {
+    b.addEventListener('click', function () { show(Number(b.getAttribute('data-jump')) - 1); });
+  });
+
+  /* P1 / P2 filter + search */
+  var prioItems = Array.prototype.slice.call(document.querySelectorAll('.prio'));
+  var prioChips = Array.prototype.slice.call(document.querySelectorAll('[data-prio]'));
+  var prioSearch = document.getElementById('prioSearch');
+  var prioCount = document.getElementById('prioCount');
+  var mode = 'all';
+  var term = '';
+  function applyPrio() {
+    var shown = 0;
+    prioItems.forEach(function (item) {
+      var okMode = mode === 'all' || item.getAttribute('data-p') === mode;
+      var okText = !term || item.textContent.toLowerCase().indexOf(term) !== -1;
+      var on = okMode && okText;
+      item.hidden = !on;
+      if (on) shown++;
+    });
+    if (prioCount) prioCount.textContent = shown + ' item' + (shown === 1 ? '' : 's');
+  }
+  prioChips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      mode = chip.getAttribute('data-prio');
+      prioChips.forEach(function (c) { c.classList.toggle('active', c === chip); });
+      applyPrio();
+    });
+  });
+  if (prioSearch) prioSearch.addEventListener('input', function () { term = prioSearch.value.trim().toLowerCase(); applyPrio(); });
+  applyPrio();
+
+  /* present mode */
+  function togglePresent() {
+    var on = !document.body.classList.contains('present');
+    document.body.classList.toggle('present', on);
+    document.documentElement.classList.toggle('present', on);
+    if (on && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    } else if (!on && document.fullscreenElement) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+  var presentBtn = document.getElementById('presentBtn');
+  if (presentBtn) presentBtn.addEventListener('click', togglePresent);
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement) {
+      document.body.classList.remove('present');
+      document.documentElement.classList.remove('present');
+    }
+  });
+  var printBtn = document.getElementById('printBtn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  /* deep link on load */
+  var m = location.hash.match(/page-(\d+)/);
+  show(m ? Number(m[1]) - 1 : 0, false);
+})();
+</script>
+</body>
+</html>
+
+
+
