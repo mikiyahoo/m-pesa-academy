@@ -1,10 +1,10 @@
 import { Pencil, Plus, Tags, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { canDelete, permissionsOf } from '../permissions'
 import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import type { Category } from '../types'
-import { Button, Card, Empty, Field, Input, Modal, PageHeader, Textarea } from '../ui'
+import { Button, Card, Empty, Field, Input, Modal, PageHeader, Pager, Textarea } from '../ui'
 
 function CategoryModal({ category, onClose, allowSubs = true }: { category?: Category; onClose: () => void; allowSubs?: boolean }) {
   const { data, update } = useAdmin()
@@ -117,6 +117,17 @@ export function AdminCategories() {
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [renaming, setRenaming] = useState<{ cat: string; sub: string; value: string } | null>(null)
+  // The category cards page ten at a time.
+  const pageSize = 10
+  const [page, setPage] = useState(0)
+  const pageCount = Math.max(1, Math.ceil(data.categories.length / pageSize))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visibleCategories = data.categories.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+  const categoryCount = useRef(data.categories.length)
+  useEffect(() => {
+    if (data.categories.length > categoryCount.current) setPage(Math.max(0, Math.ceil(data.categories.length / pageSize) - 1))
+    categoryCount.current = data.categories.length
+  }, [data.categories.length, pageSize])
 
   // Categories and sub-categories are switched on separately under Roles & access.
   const scope = useScope()
@@ -153,7 +164,7 @@ export function AdminCategories() {
       />
       {data.categories.length ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {data.categories.map((c) => {
+          {visibleCategories.map((c) => {
             const used = usage(c)
             return (
               <Card key={c.id} className="flex flex-col gap-4">
@@ -243,6 +254,7 @@ export function AdminCategories() {
           <Empty icon={Tags} title="No categories" action={canCategories ? <Button onClick={() => setEditing('new')}>Create one</Button> : undefined} />
         </Card>
       )}
+      <Pager page={currentPage} pageSize={pageSize} total={data.categories.length} onPage={setPage} label="categories" />
       {editing && <CategoryModal category={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} allowSubs={canSubs} />}
     </>
   )

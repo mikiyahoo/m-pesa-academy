@@ -1,4 +1,4 @@
-import { Award, BarChart3, CheckCircle2, ClipboardCheck, Clock, Download, FileQuestion, GraduationCap, MessageSquare, Minus, Search, Star, TrendingDown, TrendingUp, UserCheck, Users, X, XCircle } from 'lucide-react'
+import { Award, BarChart3, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Download, FileQuestion, GraduationCap, MessageSquare, Minus, Search, Star, TrendingDown, TrendingUp, UserCheck, Users, X, XCircle } from 'lucide-react'
 import { createContext, useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../lib/utils'
@@ -355,6 +355,65 @@ export function Table({ head, children, minWidth = 720 }: { head: ReactNode[]; c
         </thead>
         <tbody className="divide-y divide-zinc-100/90 text-zinc-800">{children}</tbody>
       </table>
+    </div>
+  )
+}
+
+/** Bottom bar for a long list: range, rows per page, page numbers and arrows. Sits under the table or card grid. */
+export function Pager({ page, pageSize, total, onPage, onPageSize, label = 'items', className }: {
+  page: number
+  pageSize: number
+  total: number
+  onPage: (page: number) => void
+  onPageSize?: (size: number) => void
+  label?: string
+  className?: string
+}) {
+  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const current = Math.max(0, Math.min(page, pageCount - 1))
+  const first = Math.max(0, Math.min(current - 1, pageCount - 3))
+  const numbers = Array.from({ length: Math.min(3, pageCount) }, (_, index) => first + index)
+  if (!total) return null
+  return (
+    <div className={cn('mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-surface px-4 py-3 text-xs text-zinc-500', className)}>
+      <span>
+        Showing {current * pageSize + 1}–{Math.min((current + 1) * pageSize, total)} of {total} {label}
+      </span>
+      <div className="ml-auto flex flex-wrap items-center gap-2.5">
+        {onPageSize && (
+          <label className="flex items-center gap-2 whitespace-nowrap">
+            Rows per page
+            <Select
+              value={String(pageSize)}
+              onChange={(event) => { onPageSize(Number(event.target.value)); onPage(0) }}
+              aria-label="Rows per page"
+              className="h-9 w-[4.5rem] py-0 text-xs"
+            >
+              {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+            </Select>
+          </label>
+        )}
+        <span className="whitespace-nowrap">Page {current + 1} of {pageCount}</span>
+        <div className="flex items-center gap-1">
+          <Button size="sm" aria-label="Previous page" disabled={current === 0} onClick={() => onPage(current - 1)} className="h-9 w-9 p-0">
+            <ChevronLeft className="size-4" />
+          </Button>
+          {numbers.map((number) => (
+            <button
+              key={number}
+              type="button"
+              aria-current={number === current ? 'page' : undefined}
+              onClick={() => onPage(number)}
+              className={cn('grid size-9 place-items-center rounded-xl border text-xs font-semibold transition', number === current ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-zinc-200 bg-surface text-zinc-700 hover:bg-zinc-50')}
+            >
+              {number + 1}
+            </button>
+          ))}
+          <Button size="sm" aria-label="Next page" disabled={current >= pageCount - 1} onClick={() => onPage(current + 1)} className="h-9 w-9 p-0">
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

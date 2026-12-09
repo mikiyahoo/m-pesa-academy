@@ -1,10 +1,9 @@
-import { AlertTriangle, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Download, Eye, Globe2, GraduationCap, MapPin, Pencil, Plus, QrCode, Repeat, Users } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, CalendarDays, Download, Eye, Globe2, GraduationCap, MapPin, Pencil, Plus, QrCode, Repeat, Users } from 'lucide-react'
 import { RowMenu, type RowMenuItem } from '../../components/RowMenu'
 import { ViewToggle } from '../../pages/Learning'
 import { useEffect, useMemo, useState } from 'react'
 import { useFeedback } from '../../components/Feedback'
 import { Link, useSearchParams } from 'react-router-dom'
-import { cn } from '../../lib/utils'
 import { shortDate, time12 } from '../helpers'
 import { NewTrainingModal } from '../TrainingForm'
 import { AdminCalendar, AdminTrainingStats } from './Calendar'
@@ -12,7 +11,7 @@ import { conflictIndex, trainerIdsOf } from '../scheduling'
 import { useScope } from '../scope'
 import { useAdmin } from '../store'
 import type { AdminTraining, TrainingStatus } from '../types'
-import { Avatar, Badge, Button, downloadCsv, Empty, PageHeader, SearchInput, Select, Table, TabBar, Tabs, trainingStatusTone } from '../ui'
+import { Avatar, Badge, Button, downloadCsv, Empty, PageHeader, Pager, SearchInput, Select, Table, TabBar, Tabs, trainingStatusTone } from '../ui'
 import { combinedJourney } from '../journeys'
 
 type Filter = 'ALL' | 'REQUESTED' | TrainingStatus
@@ -97,8 +96,6 @@ export function AdminTrainings() {
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
   const currentPage = Math.min(page, pageCount - 1)
   const visibleRows = rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
-  const firstPageNumber = Math.max(0, Math.min(currentPage - 1, pageCount - 3))
-  const pageNumbers = Array.from({ length: Math.min(3, pageCount) }, (_, index) => firstPageNumber + index)
 
   // Changing the tab, search or any filter goes back to the first page.
   const resetPage = () => setPage(0)
@@ -260,42 +257,7 @@ export function AdminTrainings() {
               ))}
             </Table>
           </div>
-          {/* Page through the list: counts, rows per page, arrows and page numbers. */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-surface px-4 py-3 text-xs text-zinc-500">
-            <span>
-              Showing {currentPage * pageSize + 1}–{Math.min((currentPage + 1) * pageSize, rows.length)} of {rows.length} trainings
-            </span>
-            <div className="ml-auto flex flex-wrap items-center gap-2.5">
-              <label className="flex items-center gap-2 whitespace-nowrap">
-                Rows per page
-                <Select value={String(pageSize)} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(0) }} aria-label="Rows per page" className="h-9 w-[4.5rem] py-0 text-xs">
-                  {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
-                </Select>
-              </label>
-              <span className="whitespace-nowrap">
-                Page {currentPage + 1} of {pageCount}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button size="sm" aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} className="h-9 w-9 p-0">
-                  <ChevronLeft className="size-4" />
-                </Button>
-                {pageNumbers.map((number) => (
-                  <button
-                    key={number}
-                    type="button"
-                    aria-current={number === currentPage ? 'page' : undefined}
-                    onClick={() => setPage(number)}
-                    className={cn('grid size-9 place-items-center rounded-xl border text-xs font-semibold transition', number === currentPage ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-zinc-200 bg-surface text-zinc-700 hover:bg-zinc-50')}
-                  >
-                    {number + 1}
-                  </button>
-                ))}
-                <Button size="sm" aria-label="Next page" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)} className="h-9 w-9 p-0">
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
+          <Pager page={currentPage} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={setPageSize} label="trainings" />
         </>
       ) : (
         <div className="rounded-2xl border border-zinc-200/80 bg-surface">

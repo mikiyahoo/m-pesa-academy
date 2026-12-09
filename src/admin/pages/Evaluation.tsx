@@ -9,7 +9,7 @@ import { useScope } from '../scope'
 import { uid, useAdmin } from '../store'
 import { feedbackAverage, responseAverage } from '../insights'
 import type { Assessment, AssessmentKind, AssessmentQuestion, AssessmentSubmission, FeedbackForm, FeedbackQuestionType, QuestionBankItem } from '../types'
-import { Avatar, Badge, Button, Card, CardTitle, downloadCsv, Empty, Field, Input, Modal, PageHeader, Select, StatCard, Table, TabBar, Tabs, Textarea } from '../ui'
+import { Avatar, Badge, Button, Card, CardTitle, downloadCsv, Empty, Field, Input, Modal, PageHeader, Pager, Select, StatCard, Table, TabBar, Tabs, Textarea } from '../ui'
 import { ImportQuestionsModal } from '../ImportQuestionsModal'
 import { BulkQuestionsModal } from '../BulkQuestionsModal'
 import { QUESTION_TYPE_OPTIONS, QuestionModal } from '../QuestionModal'
@@ -889,7 +889,13 @@ export function AdminAssessments() {
   const [bankEditing, setBankEditing] = useState<QuestionBankItem | null>(null)
   const [bankImportOpen, setBankImportOpen] = useState(false)
   const [bankBulkOpen, setBankBulkOpen] = useState(false)
+  // Assessment cards page ten at a time.
+  const pageSize = 10
+  const [page, setPage] = useState(0)
   const list = data.assessments.filter((a) => a.kind === kind)
+  const pageCount = Math.max(1, Math.ceil(list.length / pageSize))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visibleList = list.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
   const label = kind === 'PRE' ? 'Pre-Assessments' : 'Post-Assessments'
 
   const handleBankImport = (importedQuestions: AssessmentQuestion[], mode: 'append' | 'replace') => {
@@ -1010,7 +1016,7 @@ export function AdminAssessments() {
         </Table>
       ) : list.length ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {list.map((a) => {
+          {visibleList.map((a) => {
             const used = data.trainings.filter((t) => t.preAssessmentId === a.id || t.postAssessmentId === a.id)
             return (
               <Card key={a.id} className="flex flex-col">
@@ -1057,6 +1063,7 @@ export function AdminAssessments() {
           <Empty icon={ClipboardList} title={`No ${label.toLowerCase()} yet`} action={<Button onClick={() => setEditing('new')}>Create one</Button>} />
         </Card>
       )}
+      <Pager page={currentPage} pageSize={pageSize} total={list.length} onPage={setPage} label="assessments" />
 
       {editing && <AssessmentModal kind={kind} assessment={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {(bankOpen || bankEditing) && (

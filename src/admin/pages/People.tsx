@@ -15,7 +15,7 @@ import { ALL_BADGES } from '../types'
 import { deriveGamification } from '../gamification'
 import { accessTypeOf, acceptLink, makeInviteToken } from '../temporary'
 import { useAuth } from '../../store/Auth'
-import { Avatar, Badge, Button, Card, downloadCsv, Empty, Field, Input, Modal, PageHeader, SearchInput, Select, TabBar, Tabs, Textarea } from '../ui'
+import { Avatar, Badge, Button, Card, downloadCsv, Empty, Field, Input, Modal, PageHeader, Pager, SearchInput, Select, TabBar, Tabs, Textarea } from '../ui'
 import { isInRange } from '../reports/filters'
 import { UserAvatar } from '../../components/UserAvatar'
 import { SegmentTabs } from '../../components/SegmentTabs'
@@ -1838,6 +1838,18 @@ export function AdminGroups() {
   const { data } = useAdmin()
   const [editing, setEditing] = useState<Group | 'new' | null>(null)
   const [managing, setManaging] = useState<Group | null>(null)
+  // Card lists page nine at a time (three rows of three on a wide screen).
+  const pageSize = 9
+  const [page, setPage] = useState(0)
+  const pageCount = Math.max(1, Math.ceil(data.groups.length / pageSize))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visibleGroups = data.groups.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+  const groupCount = useRef(data.groups.length)
+  // After creating a group, jump to the page it landed on instead of leaving the admin on page 1.
+  useEffect(() => {
+    if (data.groups.length > groupCount.current) setPage(Math.max(0, Math.ceil(data.groups.length / pageSize) - 1))
+    groupCount.current = data.groups.length
+  }, [data.groups.length, pageSize])
 
   return (
     <>
@@ -1851,7 +1863,7 @@ export function AdminGroups() {
         }
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {data.groups.map((g) => {
+        {visibleGroups.map((g) => {
           const members = data.people.filter((p) => p.groupIds.includes(g.id))
           const createdLog = data.auditLogs.find((log) => log.action === 'Created group' && (log.entityId === g.id || log.target === g.name))
           const createdBy = g.createdBy ?? createdLog?.actor
@@ -1891,6 +1903,7 @@ export function AdminGroups() {
           )
         })}
       </div>
+      <Pager page={currentPage} pageSize={pageSize} total={data.groups.length} onPage={setPage} label="groups" />
       {editing && <GroupModal group={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {managing && <GroupMembersModal group={data.groups.find((g) => g.id === managing.id) ?? managing} onClose={() => setManaging(null)} />}
     </>

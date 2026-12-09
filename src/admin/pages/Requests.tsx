@@ -9,7 +9,7 @@ import { dateTime, shortDate, time12 } from '../helpers'
 import { findDuplicates, makeJoinLink, personByEmail, REJECTION_REASONS } from '../requests'
 import { useAdmin } from '../store'
 import type { Person, RequestStatus, TrainingRequest } from '../types'
-import { Avatar, Button, Card, Empty, Field, Modal, PageHeader, Select, TabBar, Tabs, Textarea } from '../ui'
+import { Avatar, Button, Card, Empty, Field, Modal, PageHeader, Pager, Select, TabBar, Tabs, Textarea } from '../ui'
 import { NewTrainingModal, type TrainingPreset } from './Trainings'
 
 type Filter = 'ALL' | 'SCHEDULED' | Exclude<RequestStatus, 'DRAFT'>
@@ -261,6 +261,9 @@ export function AdminRequests() {
   }
   const [modal, setModal] = useState<null | { kind: 'approve' | 'reject'; id: string }>(null)
   const [scheduling, setScheduling] = useState<TrainingPreset | null>(null)
+  // Card lists page 10 at a time, like the trainings table.
+  const [page, setPage] = useState(0)
+  const pageSize = 10
 
   // Drafts belong to the requester until submitted.
   const submitted = data.requests.filter((r) => r.status !== 'DRAFT').sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''))
@@ -269,6 +272,9 @@ export function AdminRequests() {
   const matches = (r: TrainingRequest, f: Filter) =>
     f === 'ALL' ? true : f === 'SCHEDULED' ? isScheduled(r) : f === 'APPROVED' ? r.status === 'APPROVED' && !isScheduled(r) : r.status === f
   const rows = submitted.filter((r) => matches(r, filter))
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visibleRows = rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
   const count = (s: Filter) => submitted.filter((r) => matches(r, s)).length
   const viewed = data.requests.find((r) => r.id === viewing)
   const acting = data.requests.find((r) => r.id === modal?.id)
@@ -281,14 +287,14 @@ export function AdminRequests() {
       <TabBar>
         <Tabs<Filter>
           value={filter}
-          onChange={setFilter}
+          onChange={(value) => { setFilter(value); setPage(0) }}
           items={(['PENDING', 'APPROVED', 'SCHEDULED', 'REJECTED', 'ALL'] as Filter[]).map((v) => ({ value: v, label: v === 'ALL' ? 'All' : v[0] + v.slice(1).toLowerCase(), count: count(v) }))}
         />
       </TabBar>
 
       {rows.length ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {rows.map((r) => {
+          {visibleRows.map((r) => {
             const requester = data.people.find((p) => p.id === r.requesterId)
             const type = data.trainingTypes.find((t) => t.id === r.trainingTypeId)
             const dupes = r.status === 'PENDING' ? findDuplicates(r, data.requests) : []
@@ -397,6 +403,7 @@ export function AdminRequests() {
           <Empty icon={FileQuestion} title="No requests here" text="Requests submitted by team representatives appear in this list." />
         </Card>
       )}
+      <Pager page={currentPage} pageSize={pageSize} total={rows.length} onPage={setPage} label="requests" />
 
       {viewed && (
         <Modal
