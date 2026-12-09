@@ -1,9 +1,10 @@
-import { AlertTriangle, BadgeCheck, CalendarDays, Eye, Globe2, GraduationCap, MapPin, Pencil, Plus, QrCode, Repeat, Users } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Download, Eye, Globe2, GraduationCap, MapPin, Pencil, Plus, QrCode, Repeat, Users } from 'lucide-react'
 import { RowMenu, type RowMenuItem } from '../../components/RowMenu'
 import { ViewToggle } from '../../pages/Learning'
 import { useEffect, useMemo, useState } from 'react'
 import { useFeedback } from '../../components/Feedback'
 import { Link, useSearchParams } from 'react-router-dom'
+import { cn } from '../../lib/utils'
 import { shortDate, time12 } from '../helpers'
 import { NewTrainingModal } from '../TrainingForm'
 import { AdminCalendar, AdminTrainingStats } from './Calendar'
@@ -11,10 +12,10 @@ import { conflictIndex, trainerIdsOf } from '../scheduling'
 import { useScope } from '../scope'
 import { useAdmin } from '../store'
 import type { AdminTraining, TrainingStatus } from '../types'
-import { Avatar, Badge, Button, Empty, PageHeader, SearchInput, Select, Table, TabBar, Tabs, trainingStatusTone } from '../ui'
+import { Avatar, Badge, Button, downloadCsv, Empty, PageHeader, SearchInput, Select, Table, TabBar, Tabs, trainingStatusTone } from '../ui'
 import { combinedJourney } from '../journeys'
 
-type Filter = 'ALL' | TrainingStatus
+type Filter = 'ALL' | 'REQUESTED' | TrainingStatus
 type TrainingsAdminView = 'list' | 'calendar'
 
 export { NewTrainingModal, type TrainingPreset } from '../TrainingForm'
@@ -33,6 +34,9 @@ export function AdminTrainings() {
   const [publicFilter, setPublicFilter] = useState<'ALL' | 'PUBLIC' | 'PRIVATE'>('ALL')
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  // List view pages through the rows; the calendar shows the whole month instead.
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
   const [view, setView] = useState<TrainingsAdminView>(() => searchParams.get('view') === 'calendar' ? 'calendar' : 'list')
   useEffect(() => {
     setView(searchParams.get('view') === 'calendar' ? 'calendar' : 'list')
@@ -66,11 +70,14 @@ export function AdminTrainings() {
     toast(makePublic ? `${training.name} is public` : 'Public access revoked')
   }
 
+  // Sessions that came from a team's training request (the request was approved and scheduled).
+  const requestedIds = useMemo(() => new Set(data.requests.map((r) => r.trainingId).filter((id): id is string => !!id)), [data.requests])
+
   const counts = useMemo(() => {
-    const c: Record<string, number> = { ALL: data.trainings.length }
+    const c: Record<string, number> = { ALL: data.trainings.length, REQUESTED: data.trainings.filter((t) => requestedIds.has(t.id)).length }
     data.trainings.forEach((t) => (c[t.status] = (c[t.status] ?? 0) + 1))
     return c
-  }, [data.trainings])
+  }, [data.trainings, requestedIds])
 
   const teams = useMemo(() => [...new Set([...data.groups.map((g) => g.name), ...data.requests.map((r) => r.team)])].sort(), [data.groups, data.requests])
   const inTeam = (t: AdminTraining) => {
@@ -81,11 +88,55 @@ export function AdminTrainings() {
   }
 
   const rows = data.trainings
-    .filter((t) => filter === 'ALL' || t.status === filter)
+    .filter((t) => filter === 'ALL' || (filter === 'REQUESTED' ? requestedIds.has(t.id) : t.status === filter))
     .filter((t) => publicFilter === 'ALL' || (publicFilter === 'PUBLIC' ? !!t.isPublic : !t.isPublic))
     .filter((t) => (!trainer || trainerIdsOf(t).includes(trainer)) && (!type || t.typeId === type) && inTeam(t))
     .filter((t) => !q || `${t.name} ${t.location}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.date.localeCompare(a.date))
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visibleRows = rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+  const firstPageNumber = Math.max(0, Math.min(currentPage - 1, pageCount - 3))
+  const pageNumbers = Array.from({ length: Math.min(3, pageCount) }, (_, index) => firstPageNumber + index)
+
+  // Changing the tab, search or any filter goes back to the first page.
+  const resetPage = () => setPage(0)
+
+  /** Every training this person may see, whatever the tab, filters or page (the file follows the scope). */
+  const exportAll = () => {
+    const trainerNames = (t: AdminTraining) => trainerIdsOf(t).map((id) => data.people.find((p) => p.id === id)?.name).filter(Boolean).join(', ')
+    const typeName = (t: AdminTraining) => data.trainingTypes.find((x) => x.id === t.typeId)?.name ?? ''
+    const categoryName = (t: AdminTraining) => {
+      const category = data.categories.find((c) => c.id === t.categoryId)
+      if (!category) return ''
+      const subcategory = category.subcategories.find((s) => s.id === t.subcategoryId)
+      return subcategory ? `${category.name} › ${subcategory.name}` : category.name
+    }
+    downloadCsv(
+      'trainings.csv',
+      ['Training', 'Journey', 'Training type', 'Category', 'Date', 'Start time', 'End time', 'Delivery', 'Location', 'Trainers', 'Participants', 'Status', 'From request', 'Public', 'Department'],
+      [...data.trainings]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((t) => [
+          t.name,
+          combinedJourney(data, t)?.name ?? '',
+          typeName(t),
+          categoryName(t),
+          t.date,
+          t.startTime,
+          t.endTime,
+          t.delivery ?? '',
+          t.location,
+          trainerNames(t),
+          t.participantIds.length,
+          t.status,
+          requestedIds.has(t.id) ? 'Yes' : 'No',
+          t.isPublic ? 'Yes' : 'No',
+          t.department ?? '',
+        ]),
+    )
+  }
 
   return (
     <>
@@ -93,9 +144,14 @@ export function AdminTrainings() {
         title="Trainings"
         description={scope.trainerId ? 'Trainings you scheduled and the ones you’re assigned to.' : 'Schedule, manage and track every training session.'}
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus className="size-4" /> New training
-          </Button>
+          <>
+            <Button onClick={exportAll} disabled={!data.trainings.length}>
+              <Download className="size-4" /> Export
+            </Button>
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus className="size-4" /> New training
+            </Button>
+          </>
         }
       />
       <div className="mb-5">
@@ -104,21 +160,21 @@ export function AdminTrainings() {
       <TabBar>
         <Tabs<Filter>
           value={filter}
-          onChange={setFilter}
-          items={(['ALL', 'SCHEDULED', 'ONGOING', 'COMPLETED', 'CANCELLED'] as Filter[]).map((v) => ({ value: v, label: v === 'ALL' ? 'All' : v[0] + v.slice(1).toLowerCase(), count: counts[v] ?? 0 }))}
+          onChange={(value) => { setFilter(value); resetPage() }}
+          items={(['ALL', 'REQUESTED', 'SCHEDULED', 'ONGOING', 'COMPLETED', 'CANCELLED'] as Filter[]).map((v) => ({ value: v, label: v === 'ALL' ? 'All' : v === 'REQUESTED' ? 'Requested' : v[0] + v.slice(1).toLowerCase(), count: counts[v] ?? 0 }))}
         />
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <SearchInput value={q} onChange={setQ} placeholder="Search trainings…" className="flex-1 sm:w-64" />
+          <SearchInput value={q} onChange={(value) => { setQ(value); resetPage() }} placeholder="Search trainings…" className="flex-1 sm:w-64" />
           <ViewToggle view={view} onChange={changeView} calendar grid={false} remember={false} />
         </div>
       </TabBar>
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-        {!scope.trainerId && <Select aria-label="Public access" value={publicFilter} onChange={(e) => setPublicFilter(e.target.value as typeof publicFilter)} className="w-auto! py-1.5 text-xs">
+        {!scope.trainerId && <Select aria-label="Public access" value={publicFilter} onChange={(e) => { setPublicFilter(e.target.value as typeof publicFilter); resetPage() }} className="w-auto! py-1.5 text-xs">
           <option value="ALL">All access</option>
           <option value="PUBLIC">Public only</option>
           <option value="PRIVATE">Private only</option>
         </Select>}
-        <Select aria-label="Trainer" value={trainer} onChange={(e) => setTrainer(e.target.value)} className="w-auto! py-1.5 text-xs">
+        <Select aria-label="Trainer" value={trainer} onChange={(e) => { setTrainer(e.target.value); resetPage() }} className="w-auto! py-1.5 text-xs">
           <option value="">All trainers</option>
           {data.people.filter((p) => p.role === 'Trainer').map((p) => (
             <option key={p.id} value={p.id}>
@@ -126,13 +182,13 @@ export function AdminTrainings() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} className="w-auto! py-1.5 text-xs">
+        <Select aria-label="Team" value={team} onChange={(e) => { setTeam(e.target.value); resetPage() }} className="w-auto! py-1.5 text-xs">
           <option value="">All teams</option>
           {teams.map((t) => (
             <option key={t}>{t}</option>
           ))}
         </Select>
-        <Select aria-label="Training type" value={type} onChange={(e) => setType(e.target.value)} className="w-auto! py-1.5 text-xs">
+        <Select aria-label="Training type" value={type} onChange={(e) => { setType(e.target.value); resetPage() }} className="w-auto! py-1.5 text-xs">
           <option value="">All types</option>
           {data.trainingTypes.map((t) => (
             <option key={t.id} value={t.id}>
@@ -145,14 +201,14 @@ export function AdminTrainings() {
         <>
           {/* Keep the list compact on desktop and readable on phones. */}
           <div className="grid grid-cols-1 gap-4 md:hidden">
-            {rows.map((t) => (
+            {visibleRows.map((t) => (
               <TrainingTile key={t.id} t={t} conflict={conflicts.has(t.id)} onEdit={() => setEditingId(t.id)} onTogglePublic={() => void togglePublicAccess(t)} canManagePublic={!scope.trainerId} />
             ))}
           </div>
           {/* Data table for the list view on desktop. */}
           <div className="hidden md:block">
             <Table head={['Training', 'Journey', 'Date', 'Location', 'Participants', 'Status', '']}>
-              {rows.map((t) => (
+              {visibleRows.map((t) => (
                 <tr key={t.id} className="hover:bg-zinc-50">
                   <td className="px-4 py-3">
                     <Link to={`/admin/trainings/${t.id}`} className="font-medium text-zinc-900 hover:text-brand-600">
@@ -175,7 +231,7 @@ export function AdminTrainings() {
                     )}
                     <p className="text-xs text-zinc-500">{trainerIdsOf(t).map((id) => data.people.find((person) => person.id === id)?.name).filter(Boolean).join(', ')}</p>
                   </td>
-                  <td className="px-4 py-3 text-zinc-600">{combinedJourney(data, t)?.name}</td>
+                  <td className="px-4 py-3 text-zinc-600">{combinedJourney(data, t)?.name ?? '—'}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-zinc-600">
                     <span className="flex items-center gap-1.5">
                       <CalendarDays className="size-3.5" /> {shortDate(t.date)}
@@ -203,6 +259,42 @@ export function AdminTrainings() {
                 </tr>
               ))}
             </Table>
+          </div>
+          {/* Page through the list: counts, rows per page, arrows and page numbers. */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-surface px-4 py-3 text-xs text-zinc-500">
+            <span>
+              Showing {currentPage * pageSize + 1}–{Math.min((currentPage + 1) * pageSize, rows.length)} of {rows.length} trainings
+            </span>
+            <div className="ml-auto flex flex-wrap items-center gap-2.5">
+              <label className="flex items-center gap-2 whitespace-nowrap">
+                Rows per page
+                <Select value={String(pageSize)} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(0) }} aria-label="Rows per page" className="h-9 w-[4.5rem] py-0 text-xs">
+                  {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+                </Select>
+              </label>
+              <span className="whitespace-nowrap">
+                Page {currentPage + 1} of {pageCount}
+              </span>
+              <div className="flex items-center gap-1">
+                <Button size="sm" aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} className="h-9 w-9 p-0">
+                  <ChevronLeft className="size-4" />
+                </Button>
+                {pageNumbers.map((number) => (
+                  <button
+                    key={number}
+                    type="button"
+                    aria-current={number === currentPage ? 'page' : undefined}
+                    onClick={() => setPage(number)}
+                    className={cn('grid size-9 place-items-center rounded-xl border text-xs font-semibold transition', number === currentPage ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-zinc-200 bg-surface text-zinc-700 hover:bg-zinc-50')}
+                  >
+                    {number + 1}
+                  </button>
+                ))}
+                <Button size="sm" aria-label="Next page" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)} className="h-9 w-9 p-0">
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         </>
       ) : (

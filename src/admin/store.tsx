@@ -126,20 +126,18 @@ export function TrainerScope({ trainerId, children }: { trainerId: string; child
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
-/**
- * Department admin: one department only. Its trainings, requests from its teams, and the
- * submissions, feedback and alerts of those trainings; its people (plus the trainers and learners
- * on its trainings, so names resolve), its groups and its own audit trail. Nothing from other departments.
- */
 /** Content a department admin keeps separate from the main admin's: their own journeys, materials, set-up and so on. */
-const DEPARTMENT_CONTENT = ['materials', 'journeys', 'assessments', 'questionBank', 'feedbackForms', 'feedbackBank', 'templates', 'trainingTypes', 'categories', 'venues'] as const
+const DEPARTMENT_CONTENT = ['materials', 'journeys', 'assessments', 'questionBank', 'feedbackForms', 'feedbackBank', 'templates', 'trainingTypes', 'categories', 'venues', 'groups'] as const
 type DeptContentKey = (typeof DEPARTMENT_CONTENT)[number]
 
 /**
- * A department admin's view: only their department's trainings, people and requests, and only content their
- * department created (a separate "child admin" workspace). Anything they create is tagged with the department.
- * Content the main admin made stays hidden, except what the department's own existing trainings already use,
- * so those trainings still display.
+ * Department admin: one department only. Its trainings, requests from its teams, and the submissions, feedback and
+ * alerts of those trainings; its people (plus the trainers and learners on its trainings, so names resolve), its
+ * groups and its own audit trail. Nothing from other departments.
+ *
+ * Content is a separate "child admin" workspace: a department admin sees only what their department created. Anything
+ * the main admin made stays hidden — it never appears in a list, a picker or a page, even when one of this department's
+ * trainings was set up by the admin with it. Anything they create is tagged with the department.
  */
 export function DepartmentScope({ department, children }: { department: string; children: ReactNode }) {
   const ctx = useAdmin()
@@ -154,18 +152,9 @@ export function DepartmentScope({ department, children }: { department: string; 
     const people = d.people.filter((p) => visible.has(p.id))
     const names = new Set([...people.filter((p) => inDept.has(p.id)).map((p) => p.name), ...trainings.map((t) => t.name)])
 
-    // Content the department's own trainings use (kept visible so they still show properly).
-    const usedJourneys = new Set(trainings.flatMap((t) => [t.journeyId, ...(t.journeyIds ?? [])]))
-    const usedMaterials = new Set([
-      ...trainings.flatMap((t) => t.extraMaterialIds ?? []),
-      ...d.journeys.filter((j) => usedJourneys.has(j.id)).flatMap((j) => j.modules.flatMap((m) => m.materialIds)),
-    ])
-    const used = new Set<string>([
-      ...usedJourneys,
-      ...usedMaterials,
-      ...trainings.flatMap((t) => [t.typeId, t.categoryId, t.preAssessmentId, t.postAssessmentId, t.feedbackFormId, t.certificateTemplateId].filter((x): x is string => !!x)),
-    ])
-    const mine = <T extends { id: string; department?: string }>(list: T[] | undefined) => list?.filter((x) => x.department === department || used.has(x.id))
+    // Only content this department created. The main admin's library is never shown, even when one of this
+    // department's trainings is already set up with it (that training then shows its schedule without the content).
+    const mine = <T extends { id: string; department?: string }>(list: T[] | undefined) => list?.filter((x) => x.department === department)
 
     // New content created here belongs to this department.
     const update: AdminStore['update'] = (fn, log) =>
@@ -187,7 +176,7 @@ export function DepartmentScope({ department, children }: { department: string; 
         ...d,
         trainings,
         people,
-        groups: d.groups.filter((g) => people.some((p) => inDept.has(p.id) && p.groupIds.includes(g.id))),
+        groups: mine(d.groups)!,
         submissions: d.submissions.filter((s) => own.has(s.trainingId)),
         feedbackResponses: d.feedbackResponses.filter((r) => own.has(r.trainingId)),
         requests,

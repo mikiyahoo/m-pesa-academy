@@ -8,6 +8,7 @@ import {
   Clock,
   FileText,
   ImagePlus,
+  Info,
   Layers,
   Link2,
   MapPin,
@@ -366,6 +367,18 @@ export function AdminTrainingDetail() {
   const conflicts = training.status === 'CANCELLED' ? [] : findConflicts(training, data.trainings, data.people)
   const category = data.categories.find((c) => c.id === training.categoryId)
   const subcategory = category?.subcategories.find((s) => s.id === training.subcategoryId)
+  // A department admin only sees their own department's content. A training the main admin set up for the department
+  // can still point at the admin's journey, category, assessments or feedback form; those stay hidden, so say so
+  // instead of leaving the page looking broken.
+  const hiddenContent = scope.role === 'department' && (
+    ((!!training.journeyId || !!training.journeyIds?.length) && !journey) ||
+    (!!training.categoryId && !category) ||
+    (!!training.typeId && !data.trainingTypes.some((t) => t.id === training.typeId)) ||
+    (!!training.preAssessmentId && !pre) ||
+    (!!training.postAssessmentId && !post) ||
+    (!!training.feedbackFormId && !form) ||
+    (!!training.certificateTemplateId && !data.templates.some((t) => t.id === training.certificateTemplateId))
+  )
   const seriesSessions = training.seriesId ? data.trainings.filter((t) => t.seriesId === training.seriesId).sort((a, b) => a.date.localeCompare(b.date)) : []
 
   const toggleModule = (mid: string) => setOpenModules((o) => (o.includes(mid) ? o.filter((x) => x !== mid) : [...o, mid]))
@@ -438,6 +451,13 @@ export function AdminTrainingDetail() {
           <StatusMenu training={training} onCancel={() => setModal('cancel')} />
         </div>
       </div>
+
+      {hiddenContent && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <Info className="mt-0.5 size-4 shrink-0" />
+          <p>Some of this training’s content was set up by the training team and isn’t shown in your department workspace.</p>
+        </div>
+      )}
 
       {conflicts.length > 0 && (
         <div className="mb-5">
@@ -514,7 +534,7 @@ export function AdminTrainingDetail() {
                 [MapPin, training.delivery === 'Online' || training.location === 'ONLINE' ? 'Delivery' : 'Location', training.location === 'ONLINE' ? 'Online · Microsoft Teams' : training.location],
                 [RefreshCw, 'Recurring', training.recurrence ? describeRecurrence(training.recurrence, seriesSessions[0]?.date) : 'No'],
                 [Layers, 'Category', category ? `${category.name}${subcategory ? ` › ${subcategory.name}` : ''}` : '—'],
-                [BarChart3, 'Level', training.level ?? '—'],
+                [BarChart3, 'Level', (data.trainingTypes.find((type) => type.id === training.typeId)?.level ?? training.level) ?? '—'],
               ].map(([Icon, label, value]) => {
                 const I = Icon as typeof Clock
                 return (

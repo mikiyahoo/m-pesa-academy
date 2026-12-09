@@ -1,6 +1,7 @@
-import { ArrowLeft, Award, Building2, CalendarDays, GraduationCap, PauseCircle, Pencil, PlayCircle, UserCheck, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, Award, Building2, CalendarDays, Eye, GraduationCap, PauseCircle, Pencil, PlayCircle, Trash2, UserCheck, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { RowMenu, type RowMenuItem } from '../../components/RowMenu'
 import { useFeedback } from '../../components/Feedback'
 import { UserAvatar } from '../../components/UserAvatar'
 import { DEMO_PASSWORD } from '../../data/trainings'
@@ -11,6 +12,7 @@ import { isInternalEmail } from '../requests'
 import { useScope } from '../scope'
 import { participantProgress, uid, useAdmin } from '../store'
 import { UserModal } from './People'
+import type { Person } from '../types'
 import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, StatCard, Table, trainingStatusTone } from '../ui'
 
 const NEW_DEPT = '__new__'
@@ -104,13 +106,13 @@ export function AddDepartmentAdminModal({ departments, initialDepartment, onClos
         <div>
           <Field label="Department *">
             <Select value={dept} onChange={(e) => setDept(e.target.value)}>
+              <option value={NEW_DEPT}>New department…</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
                   {d}
                   {leadOf(d) ? ` (admin: ${leadOf(d)!.name})` : ''}
                 </option>
               ))}
-              <option value={NEW_DEPT}>New department…</option>
             </Select>
           </Field>
           {dept === NEW_DEPT && <Input autoFocus value={newDept} onChange={(e) => setNewDept(e.target.value)} placeholder="Department name, e.g. Enterprise" aria-label="New department name" className="mt-2" />}
@@ -180,6 +182,7 @@ export function AdminDepartments() {
   const { confirm } = useFeedback()
   const scope = useScope()
   const [adding, setAdding] = useState<{ department?: string } | null>(null)
+  const [editingAdmin, setEditingAdmin] = useState<Person | null>(null)
   const suspended = new Set(data.suspendedDepartments ?? [])
   const names = [...new Set(data.people.map((p) => p.department).filter((d): d is string => !!d && d !== 'Visitor'))].sort()
   const rows = names.map((name) => ({
@@ -202,6 +205,39 @@ export function AdminDepartments() {
   // Main admins only.
   if (scope.role !== 'admin') return <Navigate to="/admin" replace />
 
+  /**
+   * Remove a department. The department is only a label on people and trainings, so deleting it clears the label:
+   * people keep their accounts, a department admin goes back to participant, and its trainings keep running as
+   * main-admin trainings (nothing is deleted).
+   */
+  const remove = async (row: (typeof rows)[number]) => {
+    const lead = row.leads[0]
+    const ok = await confirm({
+      title: `Delete ${row.name}?`,
+      message: [
+        row.members ? `${row.members} ${row.members === 1 ? 'person loses' : 'people lose'} the department label (their accounts stay).` : '',
+        lead ? `${lead.name} goes back to participant.` : '',
+        row.trainings ? `${row.trainings} training${row.trainings === 1 ? '' : 's'} stay but become main-admin trainings.` : '',
+      ].filter(Boolean).join(' ') || 'The department will be removed from this list.',
+      confirmLabel: 'Delete department',
+      danger: true,
+    })
+    if (!ok) return
+    update((d) => ({
+      ...d,
+      people: d.people.map((p) => (p.department === row.name ? { ...p, department: '', ...(p.role === 'Department Admin' ? { role: 'Participant' as const } : {}) } : p)),
+      trainings: d.trainings.map((t) => (t.department === row.name ? { ...t, department: undefined } : t)),
+      suspendedDepartments: (d.suspendedDepartments ?? []).filter((x) => x !== row.name),
+    }), {
+      action: 'Deleted department',
+      target: row.name,
+      changes: [
+        { field: 'Department', from: row.name, to: '—' },
+        ...(lead ? [{ field: 'Department admin', from: lead.name, to: 'Participant' }] : []),
+      ],
+    })
+  }
+
   return (
     <>
       <PageHeader
@@ -214,51 +250,49 @@ export function AdminDepartments() {
       />
       {rows.length ? (
         <Table head={['Department', 'Department admin', 'People', 'Trainings', 'Access', '']} minWidth={760}>
-          {rows.map((r) => (
-            <tr key={r.name} className="transition hover:bg-zinc-50/80">
-              <td className="px-4 py-3 font-semibold text-zinc-900">
-                <Link to={`/admin/departments/${encodeURIComponent(r.name)}`} className="hover:text-brand-600 hover:underline">
-                  {r.name}
-                </Link>
-              </td>
-              <td className="px-4 py-3">
-                <span className="flex flex-wrap items-center gap-2">
-                  {r.leads.map((p) => (
-                    <Link key={p.id} to={`/admin/departments/${encodeURIComponent(r.name)}`} className="inline-flex items-center gap-1.5 text-sm text-zinc-700 hover:text-brand-600 hover:underline">
-                      <Avatar name={p.name} size="sm" /> {p.name}
-                    </Link>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setAdding({ department: r.name })}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50"
-                    aria-label={`${r.leads.length ? 'Change' : 'Add'} department admin for ${r.name}`}
-                  >
-                    <UserPlus className="size-3.5" /> {r.leads.length ? 'Change' : 'Add department admin'}
-                  </button>
-                </span>
-              </td>
-              <td className="px-4 py-3 text-zinc-700 tabular-nums">{r.members}</td>
-              <td className="px-4 py-3 text-zinc-700 tabular-nums">{r.trainings}</td>
-              <td className="px-4 py-3">{suspended.has(r.name) ? <Badge tone="red">Suspended</Badge> : <Badge tone="green">Active</Badge>}</td>
-              <td className="px-4 py-3 text-right">
-                <Link to={`/admin/departments/${encodeURIComponent(r.name)}`} className="mr-1.5 inline-flex items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50">
-                  Details
-                </Link>
-                <Button size="sm" variant={suspended.has(r.name) ? 'primary' : 'outline'} onClick={() => void toggle(r.name)}>
-                  {suspended.has(r.name) ? (
-                    <>
-                      <PlayCircle className="size-3.5" /> Restore
-                    </>
-                  ) : (
-                    <>
-                      <PauseCircle className="size-3.5" /> Suspend
-                    </>
-                  )}
-                </Button>
-              </td>
-            </tr>
-          ))}
+          {rows.map((r) => {
+            const lead = r.leads[0]
+            const items: RowMenuItem[] = [
+              { label: 'Details', icon: Eye, to: `/admin/departments/${encodeURIComponent(r.name)}` },
+              ...(lead ? [{ label: 'Edit department admin', icon: Pencil, onClick: () => setEditingAdmin(lead) }] : []),
+              { label: suspended.has(r.name) ? 'Restore access' : 'Suspend access', icon: suspended.has(r.name) ? PlayCircle : PauseCircle, onClick: () => void toggle(r.name) },
+              { label: 'Delete department', icon: Trash2, danger: true, onClick: () => void remove(r) },
+            ]
+            return (
+              <tr key={r.name} className="transition hover:bg-zinc-50/80">
+                <td className="px-4 py-3 font-semibold text-zinc-900">
+                  <Link to={`/admin/departments/${encodeURIComponent(r.name)}`} className="hover:text-brand-600 hover:underline">
+                    {r.name}
+                  </Link>
+                </td>
+                <td className="px-4 py-3">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {r.leads.map((p) => (
+                      <Link key={p.id} to={`/admin/departments/${encodeURIComponent(r.name)}`} className="inline-flex items-center gap-1.5 text-sm text-zinc-700 hover:text-brand-600 hover:underline">
+                        <Avatar name={p.name} size="sm" /> {p.name}
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setAdding({ department: r.name })}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                      aria-label={`${r.leads.length ? 'Change' : 'Add'} department admin for ${r.name}`}
+                    >
+                      <UserPlus className="size-3.5" /> {r.leads.length ? 'Change' : 'Add department admin'}
+                    </button>
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-zinc-700 tabular-nums">{r.members}</td>
+                <td className="px-4 py-3 text-zinc-700 tabular-nums">{r.trainings}</td>
+                <td className="px-4 py-3">{suspended.has(r.name) ? <Badge tone="red">Suspended</Badge> : <Badge tone="green">Active</Badge>}</td>
+                <td className="px-4 py-3">
+                  <div className="flex justify-end">
+                    <RowMenu label={`Actions for ${r.name}`} items={items} />
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
         </Table>
       ) : (
         <div className="rounded-2xl border border-zinc-200/80 bg-surface">
@@ -266,6 +300,7 @@ export function AdminDepartments() {
         </div>
       )}
       {adding && <AddDepartmentAdminModal departments={names} initialDepartment={adding.department} onClose={() => setAdding(null)} />}
+      {editingAdmin && <UserModal person={editingAdmin} onClose={() => setEditingAdmin(null)} />}
     </>
   )
 }

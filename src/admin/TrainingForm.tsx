@@ -39,7 +39,7 @@ import { FullPageDialog } from './Wizard'
 import { useFeedback } from '../components/Feedback'
 import { cn, localISO, parseDate, todayISO } from '../lib/utils'
 import { shortDate, time12 } from './helpers'
-import { describeRecurrence, findConflicts, LEVELS, makeInviteLink, trainerIdsOf, MAX_OCCURRENCES, occurrenceDates, WEEKDAYS } from './scheduling'
+import { describeRecurrence, findConflicts, makeInviteLink, trainerIdsOf, MAX_OCCURRENCES, occurrenceDates, WEEKDAYS } from './scheduling'
 import { uid, useAdmin } from './store'
 import { useScope } from './scope'
 import { demoMeeting } from './teams/attendance'
@@ -681,6 +681,8 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
     discussions: preset?.discussionsEnabled !== false,
   }, editing, data.trainingCovers))
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
+  // The training type already carries the level, so the form never asks for it separately.
+  const typeLevel = data.trainingTypes.find((t) => t.id === f.typeId)?.level
   const { toast } = useFeedback()
   // A saved draft is offered when starting a new training (not when scheduling a request).
   const [draft, setDraft] = useState(() => (preset || editing ? null : readDraft<typeof f>()))
@@ -927,7 +929,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
         recurrence: seriesId ? rule : undefined,
         categoryId: f.categoryId,
         subcategoryId: f.subcategoryId || undefined,
-        level: f.level,
+        level: typeLevel ?? f.level,
         description: f.description.trim() || undefined,
         status: 'SCHEDULED',
         participantIds,
@@ -1002,7 +1004,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                 typeId: f.typeId,
                 categoryId: f.categoryId,
                 subcategoryId: f.subcategoryId || undefined,
-                level: f.level,
+                level: typeLevel ?? f.level,
                 description: f.description.trim() || undefined,
                 preAssessmentId: f.preAssessmentId || undefined,
                 postAssessmentId: f.postAssessmentId || undefined,
@@ -1138,7 +1140,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                     {err1('name') && <p className="mt-1 text-xs text-brand-600">{err1('name')}</p>}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
                       <Field label={<>Category <span className="text-brand-600">*</span></>} hint="What the training is about">
                         <Select value={f.categoryId} onChange={(e) => setF((x) => ({ ...x, categoryId: e.target.value, subcategoryId: '' }))}>
@@ -1161,19 +1163,12 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                         ))}
                       </Select>
                     </Field>
-                    <Field label="Training type" hint="The kind of program and who it is for">
-                      <Select value={f.typeId} onChange={(e) => set('typeId', e.target.value)}>
+                    <Field label="Training type" hint={typeLevel ? `The kind of program and who it is for. Level: ${typeLevel}.` : 'The kind of program and who it is for.'}>
+                      <Select value={f.typeId} onChange={(e) => { const next = data.trainingTypes.find((t) => t.id === e.target.value); setF((x) => ({ ...x, typeId: e.target.value, level: next?.level ?? x.level })) }}>
                         {data.trainingTypes.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.name} · {AUDIENCE_LABEL[t.category]}
                           </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Level">
-                      <Select value={f.level} onChange={(e) => set('level', e.target.value as TrainingLevel)}>
-                        {LEVELS.map((l) => (
-                          <option key={l}>{l}</option>
                         ))}
                       </Select>
                     </Field>
@@ -1983,7 +1978,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                     {category?.name}{f.subcategoryId ? ` › ${category?.subcategories.find(s => s.id === f.subcategoryId)?.name}` : ''} · {trainingType?.name}
                   </p>
                 </div>
-                <Badge tone="blue">{f.level}</Badge>
+                <Badge tone="blue">{typeLevel ?? f.level}</Badge>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-t border-zinc-200/70 pt-3">

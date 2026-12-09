@@ -122,6 +122,8 @@ export type Person = {
 }
 
 export type Group = {
+  /** Set when a department admin created it: only that department sees it. Unset = main admin group. */
+  department?: string
   id: string
   name: string
   description: string
