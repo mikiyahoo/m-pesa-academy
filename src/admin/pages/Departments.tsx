@@ -386,12 +386,13 @@ export function AdminDepartmentDetail() {
         </div>
         <div className="flex flex-wrap gap-2">
           {admin && (
-            <Button variant="primary" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" /> Edit details
+            <Button onClick={() => setChanging(true)}>
+              <UserPlus className="size-4" /> Change admin
             </Button>
           )}
-          <Button onClick={() => setChanging(true)}>
-            <UserPlus className="size-4" /> {admin ? 'Change admin' : 'Add department admin'}
+          {/* Edit details: the department admin's full profile when there is one, otherwise the form to set it up. */}
+          <Button variant="primary" onClick={() => (admin ? setEditing(true) : setChanging(true))}>
+            <Pencil className="size-4" /> Edit details
           </Button>
           <Button variant={suspended ? 'primary' : 'outline'} onClick={() => void toggleAccess()}>
             {suspended ? (
