@@ -37,6 +37,120 @@ function withSampleExtraMaterials(data: AdminData): AdminData {
 const QR_DEMO_ID = 'qr-demo-today'
 
 /**
+ * Demo: append a run of sample sessions so the trainings list has enough rows to page through
+ * (and every status/filter has something to show). One-time per browser, and never over a full list.
+ */
+const SAMPLE_TRAININGS_KEY = 'mpesa-learning:sample-trainings:v1'
+
+export function addSampleTrainings(data: AdminData): AdminData {
+  const journeys = data.journeys
+  const types = data.trainingTypes
+  const categories = data.categories
+  const participants = data.people.filter((p) => p.role === 'Participant' && p.status === 'Active').map((p) => p.id)
+  const trainers = data.people.filter((p) => p.role === 'Trainer' && p.status === 'Active').map((p) => p.id)
+  if (!journeys.length || !types.length || !participants.length || !trainers.length) return data
+  const feedbackFormId = data.feedbackForms[0]?.id
+  const preAssessments = data.assessments.filter((a) => a.kind === 'PRE').map((a) => a.id)
+  const postAssessments = data.assessments.filter((a) => a.kind === 'POST').map((a) => a.id)
+  const today = new Date()
+  const day = (offset: number) => {
+    const date = new Date(today)
+    date.setDate(date.getDate() + offset)
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  }
+  type SampleStatus = AdminData['trainings'][number]['status']
+  const samples: { j: number; suffix: string; status: SampleStatus; offset: number; time: [string, string]; location: string; online?: boolean; description: string }[] = [
+    { j: 0, suffix: 'Batch 60', status: 'SCHEDULED', offset: 4, time: ['09:00', '17:00'], location: 'ISON Office', description: 'Certification batch for new ISON call center agents.' },
+    { j: 0, suffix: 'Batch 58 Refresher', status: 'COMPLETED', offset: -40, time: ['09:00', '12:00'], location: 'Safaricom HQ — Room 4B', description: 'Refresher for Batch 58 agents on the new tariffs.' },
+    { j: 1, suffix: 'Cohort 13', status: 'SCHEDULED', offset: 7, time: ['13:00', '17:00'], location: 'ONLINE', online: true, description: 'Weekly soft-skills cohort for frontline staff.' },
+    { j: 2, suffix: 'Hawassa', status: 'COMPLETED', offset: -60, time: ['10:00', '16:00'], location: 'Hawassa Regional Office', description: 'Onboarding for new agents in the Sidama region.' },
+    { j: 2, suffix: 'Adama', status: 'COMPLETED', offset: -33, time: ['10:00', '16:00'], location: 'Adama Branch', description: 'Onboarding for new agents in Adama.' },
+    { j: 2, suffix: 'Bishoftu', status: 'SCHEDULED', offset: 12, time: ['10:00', '16:00'], location: 'Bishoftu Branch', description: 'Agent onboarding for the Bishoftu cluster.' },
+    { j: 2, suffix: 'Jimma', status: 'COMPLETED', offset: -75, time: ['10:00', '16:00'], location: 'Jimma Regional Office', description: 'Agent onboarding for the Jimma region.' },
+    { j: 2, suffix: 'Bahir Dar', status: 'SCHEDULED', offset: 19, time: ['10:00', '16:00'], location: 'Bahir Dar Regional Office', description: 'Agent onboarding for the Bahir Dar region.' },
+    { j: 2, suffix: 'Mekelle', status: 'COMPLETED', offset: -52, time: ['10:00', '16:00'], location: 'Mekelle Regional Office', description: 'Agent onboarding for the Mekelle region.' },
+    { j: 1, suffix: 'Dire Dawa', status: 'ONGOING', offset: -1, time: ['13:00', '17:00'], location: 'Dire Dawa Branch', description: 'Customer care upskilling session.' },
+    { j: 2, suffix: 'Gondar', status: 'SCHEDULED', offset: 26, time: ['10:00', '16:00'], location: 'Gondar Branch', description: 'Agent onboarding for the Gondar region.' },
+    { j: 1, suffix: 'Retail Refresher', status: 'COMPLETED', offset: -22, time: ['09:00', '12:00'], location: 'Bole Retail Shop — Training Room', description: 'Short refresher for retail team leads.' },
+    { j: 1, suffix: 'Fraud Refresher', status: 'SCHEDULED', offset: 33, time: ['10:00', '12:00'], location: 'Safaricom HQ — Room 4B', description: 'Fraud escalation refresher for team leads.' },
+    { j: 0, suffix: 'Partner Onboarding', status: 'COMPLETED', offset: -110, time: ['09:00', '17:00'], location: 'ISON Office', description: 'Partner onboarding batch from last quarter.' },
+    { j: 0, suffix: 'Agent Refresher', status: 'CANCELLED', offset: -15, time: ['09:00', '12:00'], location: 'Addis Ababa HQ — Hall B', description: 'Cancelled because of low sign-ups.' },
+    { j: 1, suffix: 'Internal Upskilling', status: 'COMPLETED', offset: -8, time: ['13:00', '17:00'], location: 'ONLINE', online: true, description: 'Internal upskilling for support staff.' },
+    { j: 2, suffix: 'Enterprise Enablement', status: 'SCHEDULED', offset: 40, time: ['09:00', '17:00'], location: 'Safaricom HQ — Room 4B', description: 'Enterprise client enablement session.' },
+    { j: 0, suffix: 'Batch 62', status: 'SCHEDULED', offset: 54, time: ['09:00', '17:00'], location: 'ISON Office', description: 'Next certification batch for new agents.' },
+  ]
+  const typeFor = (journeyName: string, index: number) => {
+    const key = journeyName.toLowerCase()
+    return types.find((type) => {
+      const name = type.name.toLowerCase()
+      return (key.includes('call center') && name.includes('call center')) || (key.includes('customer care') && name.includes('customer care')) || (key.includes('agent') && name.includes('agent'))
+    }) ?? types[index % types.length]
+  }
+  const existing = new Set(data.trainings.map((t) => t.id))
+  const added = samples
+    .map((sample, index) => {
+      const id = `sample-t${index + 1}`
+      if (existing.has(id)) return null
+      const journey = journeys[sample.j % journeys.length]
+      const type = typeFor(journey.name, index)
+      const category = categories[index % categories.length]
+      const modules = journey.modules.map((module) => module.id)
+      const count = 8 + (index % 4) * 2
+      const start = participants.length > count ? (index * 7) % (participants.length - count + 1) : 0
+      const participantIds = participants.slice(start, start + count)
+      const percent = sample.status === 'COMPLETED' ? 100 : sample.status === 'ONGOING' ? 55 : 0
+      const date = day(sample.offset)
+      const trainerId = trainers[index % trainers.length]
+      return {
+        id,
+        name: `${journey.name}-${sample.suffix}`,
+        journeyId: journey.id,
+        typeId: type.id,
+        trainerId,
+        trainerIds: [trainerId],
+        date,
+        startTime: sample.time[0],
+        endTime: sample.time[1],
+        location: sample.location,
+        delivery: (sample.online ? 'Online' : 'Physical') as 'Online' | 'Physical',
+        recurring: false,
+        status: sample.status,
+        participantIds,
+        categoryId: category?.id,
+        level: type.level,
+        description: sample.description,
+        ...(feedbackFormId && sample.status !== 'CANCELLED' ? { feedbackFormId } : {}),
+        ...(sample.status === 'COMPLETED' && postAssessments.length ? { postAssessmentId: postAssessments[index % postAssessments.length] } : {}),
+        ...(sample.status === 'COMPLETED' && preAssessments.length ? { preAssessmentId: preAssessments[index % preAssessments.length] } : {}),
+        progress: Object.fromEntries(participantIds.map((pid) => [pid, Object.fromEntries(modules.map((module) => [module, percent]))])),
+        ...(sample.online ? { teamsMeeting: { joinUrl: `https://teams.microsoft.com/l/meetup-join/sample-${index + 1}`, meetingId: '' } } : {}),
+        history: [{ at: `${date}T09:00:00`, by: 'Fasil Wolde', action: 'Created' as const }],
+      }
+    })
+    .filter((training): training is NonNullable<typeof training> => !!training)
+  return added.length ? { ...data, trainings: [...data.trainings, ...added] } : data
+}
+
+function withSampleTrainings(data: AdminData): AdminData {
+  try {
+    if (localStorage.getItem(SAMPLE_TRAININGS_KEY) === 'done') return data
+    if (data.trainings.length >= 25) {
+      localStorage.setItem(SAMPLE_TRAININGS_KEY, 'done')
+      return data
+    }
+    const next = addSampleTrainings(data)
+    if (next === data) return data
+    // Save straight away: the sign-in flow also reads the data, and the samples must be there when the
+    // admin store loads rather than only in that first read.
+    localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(next))
+    localStorage.setItem(SAMPLE_TRAININGS_KEY, 'done')
+    return next
+  } catch {
+    return data
+  }
+}
+
+/**
  * Demo: an in-person session later today that hasn't started, with the demo trainee and trainer on it,
  * so opening the check-in QR (admin or trainer) can be tried end to end. It moves to today again
  * on a later day as long as no one has checked in yet.
@@ -130,7 +244,7 @@ function withDemoLearner(data: AdminData): AdminData {
   }
 }
 
-export const freshAdminData = () => withDemoLearner(seedAdminData())
+export const freshAdminData = () => addSampleTrainings(withDemoLearner(seedAdminData()))
 
 /** Restore the two seeded pending-request examples (r1 and r5) so the admin always has 2 pending requests to review. */
 const PENDING_REQUEST_SAMPLE_MIGRATION_KEY = 'mpesa-learning:pending-request-samples:v2'
@@ -253,11 +367,11 @@ function withConsistentAuditIds(data: AdminData): AdminData {
 export function loadAdminData(): AdminData {
   try {
     const raw = localStorage.getItem(ADMIN_STORAGE_KEY)
-    if (raw) return withConsistentAuditIds(withSampleVisibility(withSampleExtraMaterials(withQrDemoTraining(withDemoDepartmentAdmin(withSampleAssignments(withPendingRequestSamples(withDemoLearner(JSON.parse(raw)))))))))
+    if (raw) return withConsistentAuditIds(withSampleTrainings(withSampleVisibility(withSampleExtraMaterials(withQrDemoTraining(withDemoDepartmentAdmin(withSampleAssignments(withPendingRequestSamples(withDemoLearner(JSON.parse(raw))))))))))
   } catch {
     // Fall through to seed data.
   }
-  return withConsistentAuditIds(withSampleVisibility(withSampleExtraMaterials(withQrDemoTraining(withDemoDepartmentAdmin(withSampleAssignments(withPendingRequestSamples(withDemoLearner(seedAdminData()))))))))
+  return withConsistentAuditIds(withSampleTrainings(withSampleVisibility(withSampleExtraMaterials(withQrDemoTraining(withDemoDepartmentAdmin(withSampleAssignments(withPendingRequestSamples(withDemoLearner(seedAdminData())))))))))
 }
 
 /** Fired after admin data is saved, so the learner portal can pick up newly scheduled trainings. */
