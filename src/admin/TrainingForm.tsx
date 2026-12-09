@@ -1140,7 +1140,7 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                     {err1('name') && <p className="mt-1 text-xs text-brand-600">{err1('name')}</p>}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <Field label={<>Category <span className="text-brand-600">*</span></>} hint="What the training is about">
                         <Select value={f.categoryId} onChange={(e) => setF((x) => ({ ...x, categoryId: e.target.value, subcategoryId: '' }))}>
@@ -1163,15 +1163,17 @@ export function NewTrainingModal({ open, onClose, preset, editing }: { open: boo
                         ))}
                       </Select>
                     </Field>
-                    <Field label="Training type" hint={typeLevel ? `The kind of program and who it is for. Level: ${typeLevel}.` : 'The kind of program and who it is for.'}>
-                      <Select value={f.typeId} onChange={(e) => { const next = data.trainingTypes.find((t) => t.id === e.target.value); setF((x) => ({ ...x, typeId: e.target.value, level: next?.level ?? x.level })) }}>
-                        {data.trainingTypes.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name} · {AUDIENCE_LABEL[t.category]}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field label="Training type" hint={typeLevel ? `The kind of program and who it is for. Level: ${typeLevel}.` : 'The kind of program and who it is for.'}>
+                        <Select value={f.typeId} onChange={(e) => { const next = data.trainingTypes.find((t) => t.id === e.target.value); setF((x) => ({ ...x, typeId: e.target.value, level: next?.level ?? x.level })) }}>
+                          {data.trainingTypes.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name} · {AUDIENCE_LABEL[t.category]}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                    </div>
                   </div>
 
                   <div>
